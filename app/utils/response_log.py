@@ -1,44 +1,40 @@
-from __future__ import annotations
-
 import json
+from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any, Dict
+
+from app.core.logger import logger
 
 
-class ResponseLogger:
-    def __init__(self, log_dir: str = "logs/agent_responses") -> None:
-
-        self.log_dir = Path(log_dir)
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-
-    def _log_file_path(self) -> Path:
-
-        date_str = datetime.now(UTC).strftime("%Y-%m-%d")
-        return self.log_dir / f"{date_str}.jsonl"
-
-    def log(
-        self,
-        agent_name: str,
-        input_data: dict[str, Any],
-        output_data: dict[str, Any] | None,
-        latency_seconds: dict[str, Any] | None = None,
-        error: str | None = None,
-    ) -> None:
-
-        entry: Dict[str, Any] = {
-            "timestamp": datetime.now(UTC).isoformat(),
-            "agent_name": agent_name,
-            "input": input_data,
-            "output": output_data,
-            "latency_seconds": latency_seconds,
-            "error": error,
-            "status": "error" if error else "success",
-        }
-
-        with open(self._log_file_path(), "a", encoding="utf-8") as f:
-            f.write(json.dumps(entry, default=str) + "\n")
+@dataclass
+class GeminiEvent:
+    run_id: str
+    incident_id: int | None
+    stage: str
+    model: str
+    temperature: float | None
+    prompt_id: str
+    prompt_sha256: str
+    schema_sha256: str
+    estimated_input_tokens: int
+    truncated_history: bool
+    attempt: int | None = None
+    status: str = "blocked"
+    reason: str | None = None
+    retry_reason: str | None = None
+    model_version: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    thinking_tokens: int | None = None
+    total_tokens: int | None = None
+    duration_ms: int | None = None
+    job_elapsed_ms: int = 0
+    quota_wait_ms: int = 0
 
 
-def response_logger() -> ResponseLogger:
-    return ResponseLogger()
+def log_gemini_event(event: GeminiEvent) -> None:
+    record = {
+        "event": "gemini_attempt",
+        "timestamp": datetime.now(UTC).isoformat(),
+        **asdict(event),
+    }
+    logger.info("%s", json.dumps(record))

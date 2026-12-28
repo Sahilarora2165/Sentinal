@@ -101,7 +101,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 04 — Bound and measure every Gemini request
 
-- [ ] **Task 04.** Add a shared invocation boundary under `app/llm/`. Replace raw payload logging in `app/utils/response_log.py` and all four agents with the event fields in [the protocol](docs/EVALUATION.md). Add a serial request limiter, deadlines, attempt counter and daily budget. Include parsing failures in telemetry.
+- [x] **Task 04.** Add a shared invocation boundary under `app/llm/`. Replace raw payload logging in `app/utils/response_log.py` and all four agents with the event fields in [the protocol](docs/EVALUATION.md). Add a serial request limiter, deadlines, attempt counter and daily budget. Include parsing failures in telemetry.
 - **Decision.** Capture [provider usage][tokens] from the raw response alongside the parsed schema. Character estimates vary by input. Layered SDK and graph retries can multiply calls. Keep a single retry owner and use [provider backoff guidance][errors].
 - **Acceptance.** A fake clock proves a sixth attempt is impossible, quota exhaustion pauses new work, a transient error gets at most one retry and invalid requests never retry. SDK retries are disabled or accounted for. No missing usage becomes zero. Logs contain IDs and durations with no prompt, response, raw log, token secret or stack content.
 

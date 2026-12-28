@@ -56,8 +56,7 @@ from unittest.mock import patch
 
 with (
     patch("langsmith.Client", side_effect=AssertionError("LangSmith initialized")),
-    patch("langchain_google_genai.ChatGoogleGenerativeAI",
-          side_effect=AssertionError("Gemini initialized")),
+    patch("google.genai.Client", side_effect=AssertionError("Gemini initialized")),
     patch("sqlalchemy.ext.asyncio.create_async_engine",
           side_effect=AssertionError("DB engine initialized")),
 ):

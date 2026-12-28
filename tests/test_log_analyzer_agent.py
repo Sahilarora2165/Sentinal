@@ -1,5 +1,5 @@
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
 from pydantic import ValidationError
@@ -71,12 +71,21 @@ class TestLogAnalyzerInitialization:
                 LogAnalyzerAgent()
 
 
-class TestLogAnalyzerHappyPath:
-    async def test_returns_structured_response_with_all_fields(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
+@pytest.fixture
+def invoke(monkeypatch):
+    invoker = Mock(invoke=AsyncMock())
+    monkeypatch.setattr(
+        "app.agentic_workflow.agents.log_analyzer_agent.get_gemini_invoker",
+        lambda: invoker,
+    )
+    return invoker.invoke
 
-        fake_response = LogAnalysisSchema(
+
+class TestLogAnalyzerInvocation:
+    async def test_passes_payload_and_schema_to_shared_boundary(
+        self, mock_llm_factory, mock_prompt_registry, invoke
+    ):
+        expected = LogAnalysisSchema(
             service_name="payments-api",
             error_type="DatabaseConnectionError",
             stack_trace="psycopg2.OperationalError: connection refused",
@@ -84,149 +93,55 @@ class TestLogAnalyzerHappyPath:
             occurrence_count=47,
             occurred_at="2026-08-06T14:32:00Z",
         )
+        invoke.return_value = expected
 
-        fake_structured_llm = MagicMock()
-        mock_llm_factory.with_structured_output.return_value = fake_structured_llm
+        result = await LogAnalyzerAgent().analyze_logs("synthetic raw log")
 
-        fake_chain = MagicMock()
-        fake_chain.ainvoke = AsyncMock(return_value=fake_response)
-
-        fake_prompt = mock_prompt_registry.get_prompt.return_value
-
-        fake_prompt.__or__ = MagicMock(return_value=fake_chain)
-
-        agent = LogAnalyzerAgent()
-
-        result = await agent.analyze_logs(raw_payload="some raw log text")
-
-        assert isinstance(result, LogAnalysisSchema)
-        assert result.service_name == "payments-api"
-        assert result.error_type == "DatabaseConnectionError"
-        assert result.stack_trace == "psycopg2.OperationalError: connection refused"
-        assert result.endpoint == "/api/v1/checkout"
-        assert result.occurrence_count == 47
-        assert result.occurred_at == "2026-08-06T14:32:00Z"
-
-    async def test_returns_response_when_all_fields_are_none(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        fake_response = LogAnalysisSchema()
-
-        fake_chain = MagicMock()
-        fake_chain.ainvoke = AsyncMock(return_value=fake_response)
-        mock_llm_factory.with_structured_output.return_value = MagicMock()
-        mock_prompt_registry.get_prompt.return_value.__or__ = MagicMock(
-            return_value=fake_chain
-        )
-
-        agent = LogAnalyzerAgent()
-        result = await agent.analyze_logs(raw_payload="a vague, unclear log line")
-
-        assert isinstance(result, LogAnalysisSchema)
-        assert result.service_name is None
-        assert result.occurrence_count is None
-
-    async def test_with_structured_output_called_with_correct_schema(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        fake_chain = MagicMock()
-        fake_chain.ainvoke = AsyncMock(return_value=LogAnalysisSchema())
-        mock_llm_factory.with_structured_output.return_value = MagicMock()
-        mock_prompt_registry.get_prompt.return_value.__or__ = MagicMock(
-            return_value=fake_chain
-        )
-
-        agent = LogAnalyzerAgent()
-        await agent.analyze_logs(raw_payload="some raw log text")
-
-        mock_llm_factory.with_structured_output.assert_called_once_with(
-            LogAnalysisSchema, method="json_schema"
-        )
-
-    async def test_ainvoke_called_with_correct_payload(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        fake_chain = MagicMock()
-        fake_chain.ainvoke = AsyncMock(return_value=LogAnalysisSchema())
-        mock_llm_factory.with_structured_output.return_value = MagicMock()
-        mock_prompt_registry.get_prompt.return_value.__or__ = MagicMock(
-            return_value=fake_chain
-        )
-
-        agent = LogAnalyzerAgent()
-        await agent.analyze_logs(raw_payload="exact log text here")
-
-        fake_chain.ainvoke.assert_awaited_once_with(
-            {"raw_payload": "exact log text here"}
-        )
-
-
-class TestLogAnalyzerAnalyzeLogsFailureCases:
-    async def test_raises_llm_invocation_error_when_structured_output_fails(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        mock_llm_factory.with_structured_output.side_effect = Exception(
-            "schema not supported by this model"
-        )
-
-        agent = LogAnalyzerAgent()
-
-        with pytest.raises(LLMInvocationError):
-            await agent.analyze_logs(raw_payload="some raw log text")
-
-    async def test_raises_llm_invocation_error_when_ainvoke_fails(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        fake_chain = MagicMock()
-        fake_chain.ainvoke = AsyncMock(side_effect=Exception("request timed out"))
-
-        mock_llm_factory.with_structured_output.return_value = MagicMock()
-        mock_prompt_registry.get_prompt.return_value.__or__ = MagicMock(
-            return_value=fake_chain
-        )
-
-        agent = LogAnalyzerAgent()
-
-        with pytest.raises(LLMInvocationError):
-            await agent.analyze_logs(raw_payload="some raw log text")
-
-
-class TestLogAnalyzerPromptFetch:
-    async def test_raises_prompt_fetch_error_when_get_prompt_fails(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        mock_prompt_registry.get_prompt.side_effect = Exception(
-            "prompt template not found"
-        )
-
-        agent = LogAnalyzerAgent()
-
-        with pytest.raises(PromptFetchError):
-            await agent.analyze_logs(raw_payload="some raw log text")
-
-    async def test_get_prompt_called_with_correct_constant(
-        self, mock_llm_factory: Any, mock_prompt_registry: Any
-    ):
-
-        fake_chain = MagicMock()
-        fake_chain.ainvoke = AsyncMock(return_value=LogAnalysisSchema())
-        mock_llm_factory.with_structured_output.return_value = MagicMock()
-        mock_prompt_registry.get_prompt.return_value.__or__ = MagicMock(
-            return_value=fake_chain
-        )
-
-        agent = LogAnalyzerAgent()
-        await agent.analyze_logs(raw_payload="some raw log text")
-
+        assert result == expected
         mock_prompt_registry.get_prompt.assert_called_once_with(
             Constants.LOG_ANALYZER_PROMPT
         )
+        invoke.assert_awaited_once_with(
+            mock_llm_factory,
+            Constants.LOG_ANALYZER_AGENT,
+            Constants.LOG_ANALYZER_PROMPT,
+            LogAnalysisSchema,
+            mock_prompt_registry.get_prompt.return_value,
+            {"raw_payload": "synthetic raw log"},
+        )
+
+    async def test_returns_response_when_all_fields_are_none(
+        self, mock_llm_factory, mock_prompt_registry, invoke
+    ):
+        invoke.return_value = LogAnalysisSchema()
+
+        assert (
+            await LogAnalyzerAgent().analyze_logs("vague synthetic input")
+            == LogAnalysisSchema()
+        )
+
+    async def test_preserves_invocation_error(
+        self, mock_llm_factory, mock_prompt_registry, invoke
+    ):
+        failure = LLMInvocationError("Gemini request timed out")
+        invoke.side_effect = failure
+
+        with pytest.raises(LLMInvocationError) as caught:
+            await LogAnalyzerAgent().analyze_logs("synthetic raw log")
+
+        assert caught.value is failure
+
+    async def test_preserves_prompt_error_before_calling_gemini(
+        self, mock_llm_factory, mock_prompt_registry, invoke
+    ):
+        mock_prompt_registry.get_prompt.side_effect = PromptFetchError(
+            "Missing prompt template"
+        )
+
+        with pytest.raises(PromptFetchError, match="Missing prompt template"):
+            await LogAnalyzerAgent().analyze_logs("synthetic raw log")
+
+        invoke.assert_not_called()
 
 
 class TestLogAnalysisSchemaValidation:

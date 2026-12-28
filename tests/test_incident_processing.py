@@ -1,8 +1,10 @@
+import json
 from datetime import UTC, datetime
 from typing import cast
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from google.genai.types import GenerateContentResponse
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +23,8 @@ from app.core.exception import (
     NodeExecutionError,
     RetrievalServiceError,
 )
+from app.core.settings import settings
+from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
 from app.mapper.incident_response_mapper import IncidentResponseMapper
 from app.mcp_client.github_mcp_client import GitHubMCPClient
@@ -30,6 +34,7 @@ from app.models.raw_incident import RawIncident
 from app.repository.incident_process_repository import IncidentProcessRepository
 from app.schemas import LogAnalysisSchema, RemediationSchema, SeveritySchema
 from app.service.incident_process_service import IncidentProcessService
+from app.utils import response_log
 
 
 @pytest.fixture
@@ -244,3 +249,77 @@ async def test_detached_github_node_preserves_tool_error(analysis):
         await GitHubActionNode(GitHubMCPClient())(state, {})
 
     assert caught.value is failure
+
+
+async def test_processing_shares_one_gemini_budget_across_all_stages(
+    monkeypatch, tmp_path, processing
+):
+    db, service, raw = processing
+    db.execute.return_value = Mock()
+    db.execute.return_value.all.return_value = []
+    embedding = Mock()
+    embedding.embed_text.return_value = [0.0] * 768
+    monkeypatch.setattr(root_cause_node, "get_embedding_service", lambda: embedding)
+    monkeypatch.setattr(settings, "gemini_budget_path", tmp_path / "quota.sqlite3")
+    monkeypatch.setattr(settings, "gemini_requests_per_minute", 10)
+    monkeypatch.setattr(settings, "gemini_input_tokens_per_minute", 20000)
+    monkeypatch.setattr(settings, "gemini_requests_per_day", 10)
+    low_confidence = {
+        "root_cause_hypothesis": "Synthetic cause",
+        "root_cause_confidence": 0.2,
+    }
+    responses = [
+        {"service_name": "synthetic-checkout", "error_type": "Timeout"},
+        low_confidence,
+        low_confidence,
+        {
+            "severity_level": "P1",
+            "severity_reasoning": "Synthetic outage",
+            "severity_confidence": 0.9,
+        },
+        {
+            "suggested_fix": "Synthetic fix",
+            "github_issue_body": "Synthetic draft",
+            "fix_confidence": 0.8,
+        },
+    ]
+    send = AsyncMock(
+        side_effect=[
+            GenerateContentResponse.model_validate(
+                {
+                    "candidates": [
+                        {"content": {"parts": [{"text": json.dumps(response)}]}}
+                    ]
+                }
+            )
+            for response in responses
+        ]
+    )
+    model = Mock(model="gemini-3.1-flash-lite", temperature=0.0, max_output_tokens=1000)
+    model.client.aio.models.generate_content = send
+    monkeypatch.setattr(LLMFactory, "create", lambda *_args: model)
+    log = Mock()
+    monkeypatch.setattr(response_log.logger, "info", log)
+
+    get_gemini_invoker.cache_clear()
+    get_incident_graph.cache_clear()
+    try:
+        _, state = await service.process_incident(raw)
+    finally:
+        get_gemini_invoker.cache_clear()
+        get_incident_graph.cache_clear()
+
+    assert state["root_cause_retry_count"] == 1
+    logged = [json.loads(call.args[1]) for call in log.call_args_list]
+    assert [entry["stage"] for entry in logged] == [
+        "log_analyzer",
+        "root_cause",
+        "root_cause",
+        "severity",
+        "remediation",
+    ]
+    assert [entry["attempt"] for entry in logged] == [1, 2, 3, 4, 5]
+    assert len({entry["run_id"] for entry in logged}) == 1
+    assert all(entry["incident_id"] == raw.id for entry in logged)
+    assert raw.raw_payload not in str(log.call_args_list)
+    assert "Synthetic draft" not in str(log.call_args_list)

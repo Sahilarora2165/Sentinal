@@ -40,3 +40,27 @@ class PromptFetchError(SentinelException):
         super().__init__(
             message, code="PROMPT_FETCH_ERROR", status_code=503, details=details
         )
+
+
+class LLMBudgetError(SentinelException):
+    def __init__(self, message: str):
+        super().__init__(message, code="LLM_BUDGET_ERROR", status_code=503)
+
+
+class LLMQuotaError(SentinelException):
+    def __init__(self, retry_at: float):
+        self.retry_at = retry_at
+        super().__init__(
+            "Gemini request quota is paused",
+            code="LLM_QUOTA_PAUSED",
+            status_code=429,
+        )
+
+
+class LLMInputError(SentinelException):
+    def __init__(self):
+        super().__init__(
+            "Gemini input exceeds the configured token budget",
+            code="LLM_INPUT_TOO_LARGE",
+            status_code=422,
+        )

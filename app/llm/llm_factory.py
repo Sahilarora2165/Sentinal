@@ -1,8 +1,6 @@
-from langchain_google_genai import ChatGoogleGenerativeAI
-
 from app.core.enums import ModelType
 from app.core.exception import LLMInitializationError
-from app.llm.llm_provider import GeminiLLMCreator
+from app.llm.llm_provider import GeminiLLMCreator, GeminiModel
 
 
 class LLMFactory:
@@ -14,7 +12,7 @@ class LLMFactory:
         model_type: ModelType,
         temperature: float = 0,
         max_output_tokens: int = 1000,
-    ) -> ChatGoogleGenerativeAI:
+    ) -> GeminiModel:
         if model_type not in (ModelType.LITE, ModelType.REASONING):
             raise LLMInitializationError(
                 message=f"Unsupported model type: {model_type}",

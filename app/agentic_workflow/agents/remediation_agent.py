@@ -1,24 +1,13 @@
-from time import perf_counter
-from typing import Any, Literal, Optional
-
-from langchain_core.exceptions import OutputParserException
-from langsmith import traceable  # type:ignore
-from pydantic import ValidationError
+from typing import Literal, Optional
 
 from app.core.constant import Constants
 from app.core.enums import ModelType
-from app.core.exception import (
-    LLMInitializationError,
-    LLMInvocationError,
-    LLMResponseValidationError,
-    PromptFetchError,
-)
-from app.core.logger import logger
+from app.core.exception import LLMInitializationError
 from app.core.prompt_registry import PromptRegistry
 from app.core.settings import settings
+from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
 from app.schemas import RemediationSchema
-from app.utils.response_log import response_logger
 
 
 class RemediationAgent:
@@ -26,13 +15,13 @@ class RemediationAgent:
         try:
             self.llm = LLMFactory.create(ModelType.LITE)
             self.prompt = PromptRegistry()
-        except Exception as e:
+        except LLMInitializationError:
+            raise
+        except Exception:  # noqa: BLE001 - Avoid exposing provider initialization details.
             raise LLMInitializationError(
                 message=f"Unable to initialize Remediation LLM: {settings.gemini_model}",
-                details=str(e),
-            ) from e
+            ) from None
 
-    @traceable(name=Constants.REMEDIATION_AGENT, tags=[Constants.REMEDIATION_AGENT])
     async def analyze_remediation(
         self,
         service_name: Optional[str],
@@ -46,99 +35,22 @@ class RemediationAgent:
         severity_reasoning: str,
         severity_confidence: float,
     ) -> RemediationSchema:
-        total_start = perf_counter()
-
-        try:
-            prompt_fetch = perf_counter()
-            prompt = self.prompt.get_prompt(Constants.REMEDIATION_PROMPT)
-            prompt_time = perf_counter() - prompt_fetch
-        except Exception as e:
-            raise PromptFetchError(
-                message="Failed to load remediation prompt", details=str(e)
-            ) from e
-
-        try:
-            llm_start = perf_counter()
-            structured_llm: Any = self.llm.with_structured_output(
-                RemediationSchema, method="json_schema"
-            )  # type:ignore
-            chain = prompt | structured_llm
-            response: RemediationSchema = await chain.ainvoke(
-                {
-                    "service_name": service_name or "unknown",
-                    "error_type": error_type or "unknown",
-                    "stack_trace": stack_trace or "not available",
-                    "endpoint": endpoint or "unknown",
-                    "occurrence_count": occurrence_count or "unknown",
-                    "root_cause_hypothesis": root_cause_hypothesis,
-                    "root_cause_confidence": root_cause_confidence,
-                    "severity_level": severity_level,
-                    "severity_reasoning": severity_reasoning,
-                    "severity_confidence": severity_confidence,
-                }
-            )
-            logger.debug(f"Remediation Response: {response}")
-            llm_time = perf_counter() - llm_start
-
-            total_time = perf_counter() - total_start
-
-            logger.info(
-                f"""
-                            ===== Remediation Agent =====
-                            Prompt Fetch : {prompt_time:.3f}s
-                            LLM Call     : {llm_time:.3f}s
-                            Total        : {total_time:.3f}s
-                            ==========================
-                            """
-            )
-
-            response_logger().log(
-                agent_name="RemediationAgent",
-                input_data={
-                    "service_name": service_name or "unknown",
-                    "error_type": error_type or "unknown",
-                    "endpoint": endpoint or "unknown",
-                    "occurrence_count": occurrence_count or "unknown",
-                    "stack_trace": stack_trace or "not available",
-                    "root_cause_hypothesis": root_cause_hypothesis,
-                    "root_cause_confidence": root_cause_confidence,
-                    "severity_level": severity_level,
-                    "severity_reasoning": severity_reasoning,
-                    "severity_confidence": severity_confidence,
-                },
-                output_data=response.model_dump(),
-                latency_seconds={
-                    "Prompt Fetch": round(prompt_time, 3),
-                    "LLM Call": round(llm_time, 3),
-                    "Total": round(total_time, 3),
-                },
-            )
-
-            return response
-
-        except (OutputParserException, ValidationError) as e:
-            raise LLMResponseValidationError(
-                message="Invalid structured response for remediation analysis"
-            ) from e
-        except Exception as e:
-            response_logger().log(
-                agent_name="RemediationAgent",
-                input_data={
-                    "service_name": service_name or "unknown",
-                    "error_type": error_type or "unknown",
-                    "endpoint": endpoint or "unknown",
-                    "occurrence_count": occurrence_count or "unknown",
-                    "stack_trace": stack_trace or "not available",
-                    "root_cause_hypothesis": root_cause_hypothesis,
-                    "root_cause_confidence": root_cause_confidence,
-                    "severity_level": severity_level,
-                    "severity_reasoning": severity_reasoning,
-                    "severity_confidence": severity_confidence,
-                },
-                output_data=None,
-                error=str(e),
-            )
-            raise LLMInvocationError(
-                message=f"Failed to invoke Remediation LLM: {settings.gemini_model}",
-                details=str(e),
-            ) from e
+        return await get_gemini_invoker().invoke(
+            self.llm,
+            Constants.REMEDIATION_AGENT,
+            Constants.REMEDIATION_PROMPT,
+            RemediationSchema,
+            self.prompt.get_prompt(Constants.REMEDIATION_PROMPT),
+            {
+                "service_name": service_name or "unknown",
+                "error_type": error_type or "unknown",
+                "stack_trace": stack_trace or "not available",
+                "endpoint": endpoint or "unknown",
+                "occurrence_count": occurrence_count or "unknown",
+                "root_cause_hypothesis": root_cause_hypothesis,
+                "root_cause_confidence": root_cause_confidence,
+                "severity_level": severity_level,
+                "severity_reasoning": severity_reasoning,
+                "severity_confidence": severity_confidence,
+            },
+        )

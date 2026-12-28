@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +17,10 @@ class Settings(BaseSettings):
     # Google
     google_api_key: str = Field(default="", repr=False)
     gemini_model: str = Constants.GEMINI_3_1
+    gemini_requests_per_minute: int = Field(default=0, ge=0)
+    gemini_input_tokens_per_minute: int = Field(default=0, ge=0)
+    gemini_requests_per_day: int = Field(default=0, ge=0)
+    gemini_budget_path: Path = Path("logs/gemini_quota.sqlite3")
 
     # Postgresql URL
     database_url: str = Field(default="", repr=False)

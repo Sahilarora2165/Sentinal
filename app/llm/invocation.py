@@ -1,0 +1,399 @@
+import asyncio
+import json
+import math
+import re
+import sqlite3
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, replace
+from email.utils import parsedate_to_datetime
+from functools import cache
+from hashlib import sha256
+from random import uniform
+from time import monotonic, time
+from typing import Any, TypeVar
+from uuid import uuid4
+
+import httpx
+from google.genai.errors import APIError
+from google.genai.types import (
+    GenerateContentConfig,
+    GenerateContentResponse,
+    HttpOptions,
+    HttpRetryOptions,
+)
+from langchain_core.prompts import ChatPromptTemplate
+from pydantic import BaseModel, ValidationError
+
+from app.core.exception import (
+    LLMBudgetError,
+    LLMInputError,
+    LLMInvocationError,
+    LLMQuotaError,
+    LLMResponseValidationError,
+)
+from app.core.settings import settings
+from app.llm.llm_provider import GeminiModel
+from app.llm.quota import GeminiQuota, QuotaLedgerBusy, QuotaLimits, quota_day
+from app.utils.response_log import GeminiEvent, log_gemini_event
+
+Schema = TypeVar("Schema", bound=BaseModel)
+MAX_JOB_ATTEMPTS = 5
+MAX_INPUT_TOKENS = 4096
+REQUEST_DEADLINE = 20.0
+JOB_DEADLINE = 90.0
+
+
+@dataclass
+class _Job:
+    run_id: str
+    incident_id: int | None
+    started_at: float
+    max_attempts: int
+    attempts: int = 0
+    retry_used: bool = False
+
+
+@dataclass(frozen=True)
+class _Request:
+    system: str
+    human: str
+    schema: dict[str, Any]
+
+
+class _TransientFailure(Exception):
+    def __init__(
+        self,
+        reason: str,
+        retry_at: float,
+        public_error: LLMInvocationError | LLMQuotaError,
+    ):
+        self.reason = reason
+        self.retry_at = retry_at
+        self.public_error = public_error
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _digest(value: str) -> str:
+    return sha256(value.encode()).hexdigest()
+
+
+def _retry_delay(error: APIError, now: float) -> tuple[float, bool]:
+    """Extract provider retry guidance without retaining any error text."""
+    delay = 0.0
+    daily = False
+    headers = getattr(error.response, "headers", None) or {}
+    value = headers.get("Retry-After")
+    if value:
+        try:
+            delay = float(value)
+        except ValueError:
+            try:
+                delay = parsedate_to_datetime(value).timestamp() - now
+            except (ValueError, OverflowError):
+                pass
+
+    data = error.details
+    if isinstance(data, dict):
+        details = data.get("error", data)
+        if not isinstance(details, dict):
+            details = {}
+        items = details.get("details")
+        for item in items if isinstance(items, list) else []:
+            if not isinstance(item, dict):
+                continue
+            if item.get("@type") == "type.googleapis.com/google.rpc.RetryInfo":
+                retry_delay = item.get("retryDelay")
+                if isinstance(retry_delay, str) and retry_delay.endswith("s"):
+                    try:
+                        seconds = float(retry_delay[:-1])
+                        if math.isfinite(seconds):
+                            delay = max(delay, seconds)
+                    except ValueError:
+                        pass
+            if item.get("@type") == "type.googleapis.com/google.rpc.QuotaFailure":
+                violations = item.get("violations")
+                for violation in violations if isinstance(violations, list) else []:
+                    if isinstance(violation, dict):
+                        quota_id = str(violation.get("quotaId", "")).casefold()
+                        daily |= "perday" in quota_id or "per_day" in quota_id
+    return (max(delay, 0.0) if math.isfinite(delay) else 0.0), daily
+
+
+class GeminiInvoker:
+    """Own provider attempts and quotas for the process's incident analysis jobs."""
+
+    def __init__(
+        self,
+        quota: GeminiQuota,
+        *,
+        monotonic_clock: Callable[[], float] = monotonic,
+        wall_clock: Callable[[], float] = time,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        jitter: Callable[[], float] = lambda: uniform(0, 0.25),
+    ):
+        self.quota = quota
+        self._monotonic = monotonic_clock
+        self._wall = wall_clock
+        self._sleep = sleep
+        self._jitter = jitter
+        self._serial = asyncio.Lock()
+        self._job = ContextVar[_Job | None]("gemini_job", default=None)
+
+    def _new_job(self, incident_id: int | None, max_attempts: int) -> _Job:
+        return _Job(uuid4().hex, incident_id, self._monotonic(), max_attempts)
+
+    @contextmanager
+    def job(
+        self, incident_id: int | None = None, *, max_attempts: int = MAX_JOB_ATTEMPTS
+    ) -> Iterator[None]:
+        state = self._new_job(incident_id, min(max_attempts, MAX_JOB_ATTEMPTS))
+        token = self._job.set(state)
+        try:
+            yield
+        finally:
+            self._job.reset(token)
+
+    def _remaining(self, job: _Job) -> float:
+        return JOB_DEADLINE - (self._monotonic() - job.started_at)
+
+    async def invoke(
+        self,
+        llm: GeminiModel,
+        stage: str,
+        prompt_id: str,
+        schema: type[Schema],
+        template: ChatPromptTemplate,
+        inputs: dict[str, Any],
+        *,
+        history_blocks: list[str] | None = None,
+    ) -> Schema:
+        job = self._job.get() or self._new_job(None, MAX_JOB_ATTEMPTS)
+        schema_json = schema.model_json_schema()
+        serialized_schema = _json(schema_json)
+        system, human = (
+            str(message.text) for message in template.format_messages(**inputs)
+        )
+        # Count UTF-8 bytes conservatively, allowing room for role and schema framing.
+        framing = len(system.encode()) + len(serialized_schema.encode()) + 64
+        estimate = framing + len(human.encode())
+        input_cap = min(
+            MAX_INPUT_TOKENS,
+            self.quota.limits.input_tokens_per_minute or MAX_INPUT_TOKENS,
+        )
+        # Drop the lowest-ranked whole postmortems, keeping the closest match.
+        included = len(history_blocks or [])
+        while history_blocks and included > 1 and estimate > input_cap:
+            included -= 1
+            trimmed = {
+                **inputs,
+                "retrieved_context": "\n\n".join(history_blocks[:included]),
+            }
+            human = str(template.format_messages(**trimmed)[1].text)
+            estimate = framing + len(human.encode())
+        truncated = included < len(history_blocks or [])
+
+        event = GeminiEvent(
+            run_id=job.run_id,
+            incident_id=job.incident_id,
+            stage=stage,
+            model=llm.model,
+            temperature=llm.temperature,
+            prompt_id=prompt_id,
+            prompt_sha256=_digest(_json(template.model_dump(mode="json"))),
+            schema_sha256=_digest(serialized_schema),
+            estimated_input_tokens=estimate,
+            truncated_history=truncated,
+        )
+        if not self.quota.limits.configured:
+            self._record(replace(event, reason="quota_unconfigured"), job)
+            raise LLMBudgetError("Gemini request and token budgets must be configured")
+        if estimate > input_cap:
+            self._record(replace(event, reason="input_budget"), job)
+            raise LLMInputError()
+
+        request = _Request(system, human, schema_json)
+        retry_reason = None
+        while True:
+            try:
+                return await self._attempt(
+                    llm, request, schema, job, replace(event, retry_reason=retry_reason)
+                )
+            except _TransientFailure as failure:
+                wait = max(0.0, failure.retry_at - self._wall())
+                if (
+                    job.retry_used
+                    or job.attempts >= job.max_attempts
+                    or wait >= self._remaining(job)
+                ):
+                    raise failure.public_error from None
+                job.retry_used = True
+                retry_reason = failure.reason
+                await self._sleep(wait)
+
+    async def _attempt(
+        self,
+        llm: GeminiModel,
+        request: _Request,
+        schema: type[Schema],
+        job: _Job,
+        event: GeminiEvent,
+    ) -> Schema:
+        if job.attempts >= job.max_attempts:
+            self._record(replace(event, reason="attempt_budget"), job)
+            raise LLMBudgetError("Gemini job attempt limit reached")
+        try:
+            await asyncio.wait_for(self._serial.acquire(), self._remaining(job))
+        except TimeoutError:
+            self._record(replace(event, reason="job_deadline"), job)
+            raise LLMBudgetError("Gemini job deadline reached") from None
+
+        try:
+            if job.attempts >= job.max_attempts or self._remaining(job) <= 0:
+                self._record(replace(event, reason="job_budget"), job)
+                raise LLMBudgetError("Gemini job budget exhausted")
+            with self.quota.exclusive():
+                retry_at = self.quota.reserve(
+                    self._wall(), event.estimated_input_tokens
+                )
+                if retry_at is not None:
+                    event.reason = "project_quota"
+                    event.quota_wait_ms = round(
+                        max(0.0, retry_at - self._wall()) * 1000
+                    )
+                    self._record(event, job)
+                    raise LLMQuotaError(retry_at)
+
+                job.attempts += 1
+                event.attempt = job.attempts
+                return await self._perform(llm, request, schema, job, event)
+        except QuotaLedgerBusy:
+            self._record(replace(event, reason="project_busy", quota_wait_ms=1000), job)
+            raise LLMQuotaError(self._wall() + 1) from None
+        except (OSError, sqlite3.Error):
+            self._record(
+                replace(
+                    event,
+                    attempt=None,
+                    status="blocked",
+                    reason="quota_ledger_unavailable",
+                ),
+                job,
+            )
+            raise LLMBudgetError("Gemini budget ledger is unavailable") from None
+        finally:
+            self._serial.release()
+
+    async def _perform(
+        self,
+        llm: GeminiModel,
+        request: _Request,
+        schema: type[Schema],
+        job: _Job,
+        event: GeminiEvent,
+    ) -> Schema:
+        started = self._monotonic()
+        timeout = min(REQUEST_DEADLINE, self._remaining(job))
+        raw = None
+        try:
+            if timeout <= 0:
+                raise TimeoutError
+            async with asyncio.timeout(timeout):
+                raw = await llm.client.aio.models.generate_content(
+                    model=llm.model,
+                    contents=request.human,
+                    config=GenerateContentConfig(
+                        system_instruction=request.system,
+                        response_mime_type="application/json",
+                        response_json_schema=request.schema,
+                        temperature=llm.temperature,
+                        max_output_tokens=llm.max_output_tokens,
+                        http_options=HttpOptions(
+                            timeout=max(1, int(timeout * 1000)),
+                            retry_options=HttpRetryOptions(attempts=1),
+                        ),
+                    ),
+                )
+            parsed = schema.model_validate_json(raw.text or "")
+            event.status = "success"
+            return parsed
+        except ValidationError:
+            event.status = "invalid_response"
+            event.reason = "schema_validation"
+            raise LLMResponseValidationError() from None
+        except (TimeoutError, httpx.TimeoutException):
+            event.status = "provider_error"
+            event.reason = "request_timeout"
+            delay = 0.5 + self._jitter()
+            raise _TransientFailure(
+                "request_timeout",
+                self._wall() + delay,
+                LLMInvocationError("Gemini request timed out"),
+            ) from None
+        except APIError as error:
+            event.status = "provider_error"
+            event.reason = f"http_{error.code}"
+            if error.code not in (429, 503):
+                raise LLMInvocationError("Gemini rejected the request") from None
+
+            now = self._wall()
+            delay, daily = _retry_delay(error, now)
+            retry_at = now + max(0.5, delay) + self._jitter()
+            if daily:
+                retry_at = max(retry_at, quota_day(now)[1])
+            self.quota.defer_until(retry_at)
+            event.quota_wait_ms = round((retry_at - now) * 1000)
+            public_error = (
+                LLMQuotaError(retry_at)
+                if error.code == 429
+                else LLMInvocationError("Gemini is temporarily unavailable")
+            )
+            raise _TransientFailure(event.reason, retry_at, public_error) from None
+        except asyncio.CancelledError:
+            event.status = "cancelled"
+            raise
+        except Exception:  # noqa: BLE001 - Keep transport details out of application errors.
+            event.status = "provider_error"
+            event.reason = "transport_error"
+            raise LLMInvocationError("Gemini request failed") from None
+        finally:
+            self._usage(event, raw)
+            event.duration_ms = round((self._monotonic() - started) * 1000)
+            self._record(event, job)
+
+    def _record(self, event: GeminiEvent, job: _Job) -> None:
+        event.job_elapsed_ms = round((self._monotonic() - job.started_at) * 1000)
+        log_gemini_event(event)
+
+    @staticmethod
+    def _usage(event: GeminiEvent, raw: GenerateContentResponse | None) -> None:
+        if raw is None:
+            return
+        if raw.model_version and re.fullmatch(
+            r"gemini-[\w.-]{1,80}", raw.model_version
+        ):
+            event.model_version = raw.model_version
+        usage = raw.usage_metadata
+        if usage is not None:
+            event.input_tokens = usage.prompt_token_count
+            event.output_tokens = usage.candidates_token_count
+            event.thinking_tokens = usage.thoughts_token_count
+            event.total_tokens = usage.total_token_count
+
+
+@cache
+def get_gemini_invoker() -> GeminiInvoker:
+    return GeminiInvoker(
+        GeminiQuota(
+            settings.gemini_budget_path,
+            QuotaLimits(
+                requests_per_minute=settings.gemini_requests_per_minute,
+                input_tokens_per_minute=settings.gemini_input_tokens_per_minute,
+                requests_per_day=settings.gemini_requests_per_day,
+            ),
+        )
+    )

@@ -1,21 +1,23 @@
-from unittest.mock import AsyncMock, Mock
+import json
+from unittest.mock import Mock
 
 import httpx
 import pytest
-from google.genai.errors import ServerError
-from langchain_core.exceptions import OutputParserException
-from langchain_core.messages import AIMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
 from langsmith import Client, tracing_context
 from langsmith.utils import tracing_is_enabled
 
 from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
 from app.core.constant import Constants
 from app.core.enums import ModelType
-from app.core.exception import LLMResponseValidationError, PromptFetchError
+from app.core.exception import (
+    LLMInvocationError,
+    LLMResponseValidationError,
+    PromptFetchError,
+)
 from app.core.prompt_registry import PromptRegistry
 from app.core.settings import Settings, settings
 from app.llm import llm_provider
+from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
 from app.prompt_library.prompts import PROMPT_TEMPLATES
 from app.schemas import LogAnalysisSchema
@@ -25,15 +27,26 @@ from script import check_gemini, push_prompt
 @pytest.fixture(autouse=True)
 def isolate_gemini_cache():
     llm_provider._gemini_client.cache_clear()
+    get_gemini_invoker.cache_clear()
     yield
     llm_provider._gemini_client.cache_clear()
+    get_gemini_invoker.cache_clear()
+
+
+@pytest.fixture
+def sdk_budget(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "google_api_key", "fake-key")
+    monkeypatch.setattr(settings, "gemini_budget_path", tmp_path / "quota.sqlite3")
+    monkeypatch.setattr(settings, "gemini_requests_per_minute", 5)
+    monkeypatch.setattr(settings, "gemini_input_tokens_per_minute", 4096)
+    monkeypatch.setattr(settings, "gemini_requests_per_day", 5)
 
 
 @pytest.mark.parametrize("model", [None, "gemini-test-model"])
 def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, model):
     monkeypatch.chdir(tmp_path)
     constructor = Mock()
-    monkeypatch.setattr(llm_provider, "ChatGoogleGenerativeAI", constructor)
+    monkeypatch.setattr(llm_provider, "Client", constructor)
     if model is None:
         monkeypatch.delenv("GEMINI_MODEL", raising=False)
     else:
@@ -44,9 +57,9 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
     lite = LLMFactory.create(ModelType.LITE)
     reasoning = LLMFactory.create(ModelType.REASONING)
 
-    assert lite is reasoning
+    assert lite.client is reasoning.client
     constructor.assert_called_once()
-    assert constructor.call_args.kwargs["model"] == (model or "gemini-3.1-flash-lite")
+    assert lite.model == reasoning.model == (model or "gemini-3.1-flash-lite")
     assert constructor.call_args.kwargs["vertexai"] is False
 
 
@@ -121,9 +134,8 @@ def test_prompt_publishing_requires_explicit_flag(monkeypatch, capsys):
     ],
 )
 async def test_native_schema_validation_with_tracing_off_by_default(
-    monkeypatch, content
+    monkeypatch, sdk_budget, content
 ):
-    monkeypatch.setattr(settings, "google_api_key", "fake-key")
     for prefix in ("LANGSMITH", "LANGCHAIN"):
         monkeypatch.delenv(f"{prefix}_TRACING", raising=False)
         monkeypatch.delenv(f"{prefix}_TRACING_V2", raising=False)
@@ -131,17 +143,18 @@ async def test_native_schema_validation_with_tracing_off_by_default(
     trace = Mock(side_effect=AssertionError("LangSmith trace must remain offline"))
     monkeypatch.setattr(Client, "create_run", trace)
     monkeypatch.setattr(Client, "update_run", trace)
-    monkeypatch.setattr(
-        "app.agentic_workflow.agents.log_analyzer_agent.response_logger", Mock()
-    )
-    generate = AsyncMock(
-        return_value=ChatResult(
-            generations=[ChatGeneration(message=AIMessage(content=content))]
-        )
-    )
-    monkeypatch.setattr(llm_provider.ChatGoogleGenerativeAI, "_agenerate", generate)
-    agent = LogAnalyzerAgent()
+    calls = []
 
+    async def respond(client, request, **kwargs):
+        calls.append(request)
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"text": content}]}}]},
+            request=request,
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", respond)
+    agent = LogAnalyzerAgent()
     if "service_name" in content:
         result = await agent.analyze_logs("Synthetic checkout timeout")
         assert result.service_name == "synthetic-checkout"
@@ -149,14 +162,11 @@ async def test_native_schema_validation_with_tracing_off_by_default(
         with pytest.raises(LLMResponseValidationError) as caught:
             await agent.analyze_logs("Synthetic checkout timeout")
         assert caught.value.code == "LLM_RESPONSE_VALIDATION_ERROR"
-        assert isinstance(caught.value.__cause__, OutputParserException)
 
-    generate.assert_awaited_once()
-    assert generate.call_args.kwargs["response_mime_type"] == "application/json"
-    assert (
-        generate.call_args.kwargs["response_json_schema"]
-        == LogAnalysisSchema.model_json_schema()
-    )
+    (request,) = calls
+    generation = json.loads(request.content)["generationConfig"]
+    assert generation["responseMimeType"] == "application/json"
+    assert generation["responseJsonSchema"] == LogAnalysisSchema.model_json_schema()
     trace.assert_not_called()
 
 
@@ -183,9 +193,8 @@ def test_live_smoke_rejects_a_model_outside_the_verified_tier(monkeypatch):
     create.assert_not_called()
 
 
-@pytest.mark.parametrize("status", [200, 503])
-def test_live_smoke_makes_at_most_one_http_attempt(monkeypatch, status):
-    monkeypatch.setattr(settings, "google_api_key", "fake-key")
+@pytest.mark.parametrize("status", [200, 503, "connect_error"])
+def test_live_smoke_makes_at_most_one_http_attempt(monkeypatch, sdk_budget, status):
     trace = Mock(side_effect=AssertionError("The smoke check must never trace"))
     monkeypatch.setattr(Client, "create_run", trace)
     monkeypatch.setattr(Client, "update_run", trace)
@@ -197,6 +206,8 @@ def test_live_smoke_makes_at_most_one_http_attempt(monkeypatch, status):
             "/models/gemini-3.1-flash-lite:generateContent"
         )
         assert b"synthetic-checkout" in request.content
+        if status == "connect_error":
+            raise httpx.ConnectError("synthetic connection failure", request=request)
         if status == 503:
             payload = {
                 "error": {
@@ -222,12 +233,14 @@ def test_live_smoke_makes_at_most_one_http_attempt(monkeypatch, status):
         return httpx.Response(status, json=payload, request=request)
 
     send = Mock(side_effect=respond)
-    monkeypatch.setattr(
-        httpx.Client, "send", lambda self, *args, **kwargs: send(self, *args, **kwargs)
-    )
+
+    async def capture(client, *args, **kwargs):
+        return send(client, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", capture)
     with tracing_context(enabled=True):
-        if status == 503:
-            with pytest.raises(ServerError):
+        if status != 200:
+            with pytest.raises(LLMInvocationError):
                 check_gemini.main(["--verified-free-tier"])
         else:
             check_gemini.main(["--verified-free-tier"])

@@ -1,7 +1,8 @@
+import asyncio
 from datetime import datetime
 from typing import Any, Dict, cast
 
-from langsmith import traceable  # type: ignore
+from langsmith import traceable, tracing_context
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,10 +11,12 @@ from app.agentic_workflow.state.incident_state import IncidentState
 from app.core.exception import (
     DatabaseException,
     DuplicateResourceException,
+    LLMBudgetError,
     NotFoundException,
 )
 from app.core.logger import logger
 from app.interface.incident_process_interface import IIncidentProcessInterface
+from app.llm.invocation import JOB_DEADLINE, get_gemini_invoker
 from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
@@ -42,15 +45,27 @@ class IncidentProcessService:
                 details=f"Parsed incident already exists for raw_incident_id {incident_id}",
             )
 
-    @traceable(name="process_incident_pipeline")
+    @traceable(
+        name="process_incident_pipeline",
+        process_inputs=lambda _: {},
+        process_outputs=lambda _: {},
+    )
     async def process_incident(
         self, raw: RawIncident
     ) -> tuple[ParsedIncident, Dict[str, Any]]:
         try:
             initial_state = await self._build_initial(raw)
-            final_state = await get_incident_graph().ainvoke(  # type: ignore
-                initial_state, config={"configurable": {"db": self.db}}
-            )
+            try:
+                async with asyncio.timeout(JOB_DEADLINE):
+                    with (
+                        get_gemini_invoker().job(raw.id),
+                        tracing_context(enabled=False),
+                    ):
+                        final_state = await get_incident_graph().ainvoke(  # type: ignore
+                            initial_state, config={"configurable": {"db": self.db}}
+                        )
+            except TimeoutError:
+                raise LLMBudgetError("Incident analysis deadline reached") from None
 
             parsed = await self._build_parsed_incident(raw, final_state)
             findings = await self._build_findings(raw, final_state)
