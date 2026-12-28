@@ -47,6 +47,33 @@ The [held-out manifest](../evaluation/test/manifest.json) seals the 40 public sy
 - For each case specify every reasonable minimal investigation set. For example, a checkout failure might allow metrics plus deployments or logs plus deployments. An explicit empty set means the alert alone suffices. Keep optional alternatives narrow enough that calling every tool is not rewarded.
 - Freeze both splits after authoring and validation. During tuning use development data only. Give the agent no reference labels. After freeze, the runner selects the split before opening case files. Only task 34 starts held-out inference. Reporting uses the sealed outputs. A public suite is held out by procedure, not secret.
 
+## Development runner
+
+From a repository checkout, run the first five development cases with fake inference.
+
+```sh
+uv run --frozen python -m evaluation.runner --run-id development-smoke --limit 5
+```
+
+Repeat the command with the same run ID and case limit to resume. Without a limit, the runner selects all 60 development cases in manifest order. Fake mode uses fixed fixture responses and simulated token counts for checking the capture pipeline. The runner reads development alerts and verifies the declared input digests. Scoring labels are read separately by the scorer.
+
+Each run lives under the ignored `logs/evaluation/<run-id>/` directory. Its manifest binds the selected cases, split digest, prompts, revision and source digest, model, schema, seed, dependency lockfile, and budget settings. Use a new run ID when those inputs change. Each completed response or terminal failure has an immutable `cases/<case-id>.json` capture. An `in-progress.json` checkpoint holds the active case's attempts, successful stage outputs, and any quota pause. This private checkpoint is removed after the terminal capture is committed. Keep these local files out of version control.
+
+A temporary quota pause exits with code 75 and prints the next eligible UTC time. Resume the same command after that time. The live adapter replays confirmed stages locally and counts previous attempts against the original budget. An interrupted request without a confirmed result stays counted and becomes a cancelled case on resume. Invalid responses and provider failures have separate terminal records. The process exits with code 1 when a configuration error or exhausted run budget prevents completion. A completed run can contain case failures.
+
+### Live development runs
+
+Use a disposable, pre-seeded PostgreSQL database with pgvector and set its connection URL in the `EVALUATION_DATABASE_URL` environment variable. The runner accepts the synthetic postmortems from the inherited and development history files. It fingerprints the actual read-only rows and vectors before inference and checks the same snapshot for every case. The application database URL is separate.
+
+Verify the Gemini project's free access and configure its `GOOGLE_API_KEY`, `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, `GEMINI_REQUESTS_PER_DAY`, and shared `GEMINI_BUDGET_PATH` in the application settings. The live command requires an explicit run ID and a total attempt cap in addition to those project limits. For example, use a five-attempt ceiling for a one-case smoke test.
+
+```sh
+uv run --frozen python -m evaluation.runner --live --confirm-free-tier \
+  --run-id development-live-smoke --limit 1 --budget 5
+```
+
+The live adapter invokes the current four-stage analysis graph with fresh incident state and a read-only database session per case. It captures the baseline's free-text hypothesis and usage, keeps tracing disabled, and has no publishing tool. Both execution modes are restricted to the development split in this task.
+
 ## Free-tier execution
 
 1. Confirm [model availability and pricing](https://ai.google.dev/gemini-api/docs/pricing) and the project's [active limits](https://aistudio.google.com/rate-limit?timeRange=last-28-days). Record model ID and verified free status without secrets. If the account lacks free access, block live work and keep offline tests available. Free-tier content may be used to improve Google products. Use only synthetic data.

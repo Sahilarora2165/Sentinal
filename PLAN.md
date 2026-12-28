@@ -127,7 +127,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 08 — Implement a resumable runner
 
-- [ ] **Task 08.** Add an offline-first runner and capture format under `evaluation/`. Default to development and fake inference. Require explicit live mode, a budget and a run ID. Write each completed case atomically in a local run directory. Use one isolated input and clean incident state per case.
+- [x] **Task 08.** Add an offline-first runner and capture format under `evaluation/`. Default to development and fake inference. Require explicit live mode, a budget and a run ID. Write each completed case atomically in a local run directory. Use one isolated input and clean incident state per case.
 - **Decision.** Local append-only results survive quota interruptions and avoid dependency on LangSmith datasets. An in-memory batch loses work. Automatic reruns after ambiguous API responses can duplicate usage. See [Gemini limits][limits] and [retry guidance][errors].
 - **Acceptance.** Interrupt a five-case fake run after two completions. Resume only the remaining three, preserving prior outputs and usage. Reject changed case, prompt, code or model manifests. Demonstrate that malformed results, provider errors and quota pauses are distinct. No GitHub tool is reachable.
 

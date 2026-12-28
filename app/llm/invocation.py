@@ -53,6 +53,7 @@ class _Job:
     max_attempts: int
     attempts: int = 0
     retry_used: bool = False
+    resume_retry_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -135,12 +136,16 @@ class GeminiInvoker:
         wall_clock: Callable[[], float] = time,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         jitter: Callable[[], float] = lambda: uniform(0, 0.25),
+        before_request: Callable[[GeminiEvent], None] | None = None,
+        event_sink: Callable[[GeminiEvent], None] | None = None,
     ):
         self.quota = quota
         self._monotonic = monotonic_clock
         self._wall = wall_clock
         self._sleep = sleep
         self._jitter = jitter
+        self._before_request = before_request
+        self._event_sink = event_sink
         self._serial = asyncio.Lock()
         self._job = ContextVar[_Job | None]("gemini_job", default=None)
 
@@ -149,9 +154,18 @@ class GeminiInvoker:
 
     @contextmanager
     def job(
-        self, incident_id: int | None = None, *, max_attempts: int = MAX_JOB_ATTEMPTS
+        self,
+        incident_id: int | None = None,
+        *,
+        max_attempts: int = MAX_JOB_ATTEMPTS,
+        prior_attempts: int = 0,
+        retry_used: bool = False,
+        resume_retry_reason: str | None = None,
     ) -> Iterator[None]:
         state = self._new_job(incident_id, min(max_attempts, MAX_JOB_ATTEMPTS))
+        state.attempts = prior_attempts
+        state.retry_used = retry_used
+        state.resume_retry_reason = resume_retry_reason
         token = self._job.set(state)
         try:
             yield
@@ -172,6 +186,17 @@ class GeminiInvoker:
         *,
         history_blocks: list[str] | None = None,
     ) -> Schema:
+        override = _invoker_override.get()
+        if override is not None and override is not self:
+            return await override.invoke(
+                llm,
+                stage,
+                prompt_id,
+                schema,
+                template,
+                inputs,
+                history_blocks=history_blocks,
+            )
         job = self._job.get() or self._new_job(None, MAX_JOB_ATTEMPTS)
         schema_json = schema.model_json_schema()
         serialized_schema = _json(schema_json)
@@ -217,7 +242,7 @@ class GeminiInvoker:
             raise LLMInputError()
 
         request = _Request(system, human, schema_json)
-        retry_reason = None
+        retry_reason, job.resume_retry_reason = job.resume_retry_reason, None
         while True:
             try:
                 return await self._attempt(
@@ -270,6 +295,8 @@ class GeminiInvoker:
 
                 job.attempts += 1
                 event.attempt = job.attempts
+                if self._before_request is not None:
+                    self._before_request(event)
                 return await self._perform(llm, request, schema, job, event)
         except QuotaLedgerBusy:
             self._record(replace(event, reason="project_busy", quota_wait_ms=1000), job)
@@ -368,6 +395,8 @@ class GeminiInvoker:
     def _record(self, event: GeminiEvent, job: _Job) -> None:
         event.job_elapsed_ms = round((self._monotonic() - job.started_at) * 1000)
         log_gemini_event(event)
+        if self._event_sink is not None:
+            self._event_sink(event)
 
     @staticmethod
     def _usage(event: GeminiEvent, raw: GenerateContentResponse | None) -> None:
@@ -383,6 +412,20 @@ class GeminiInvoker:
             event.output_tokens = usage.candidates_token_count
             event.thinking_tokens = usage.thoughts_token_count
             event.total_tokens = usage.total_token_count
+
+
+_invoker_override = ContextVar[GeminiInvoker | None](
+    "gemini_invoker_override", default=None
+)
+
+
+@contextmanager
+def use_gemini_invoker(invoker: GeminiInvoker) -> Iterator[None]:
+    token = _invoker_override.set(invoker)
+    try:
+        yield
+    finally:
+        _invoker_override.reset(token)
 
 
 @cache
