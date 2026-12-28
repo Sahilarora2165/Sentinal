@@ -1,13 +1,14 @@
 from typing import Any, Dict
 
 from langsmith.schemas import Example, Run
+from pydantic import ValidationError
 
-# from evaluation.scorers.groundedness_scorer import check_stack_trace_groundedness
+from app.schemas import LogAnalysisSchema
 
 
 def field_accuracy_evaluator(run: Run, example: Example) -> Dict[str, Any]:
 
-    expected = example.outputs or {}  # ← guard against None here too
+    expected = example.outputs or {}
     actual = run.outputs or {}
 
     if not expected:
@@ -23,9 +24,10 @@ def field_accuracy_evaluator(run: Run, example: Example) -> Dict[str, Any]:
         total += 1
         actual_value = actual.get(field_name)
         if isinstance(expected_value, str):
-            match = (expected_value or "").strip().lower() == (
-                actual_value or ""
-            ).strip().lower()
+            match = (
+                isinstance(actual_value, str)
+                and expected_value.strip().lower() == actual_value.strip().lower()
+            )
         else:
             match = expected_value == actual_value
         if match:
@@ -37,5 +39,11 @@ def field_accuracy_evaluator(run: Run, example: Example) -> Dict[str, Any]:
 
 def schema_validity_evaluator(run: Run, example: Example) -> Dict[str, Any]:
 
-    is_valid = run.error is None
-    return {"key": "schema_validity", "score": 1.0 if is_valid else 0.0}
+    invalid = {"key": "schema_validity", "score": 0.0}
+    if run.error is not None or not run.outputs:
+        return invalid
+    try:
+        LogAnalysisSchema.model_validate(run.outputs, strict=True, extra="forbid")
+    except ValidationError:
+        return invalid
+    return {"key": "schema_validity", "score": 1.0}

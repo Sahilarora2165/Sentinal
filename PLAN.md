@@ -133,7 +133,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 09 — Implement the eight metric calculations
 
-- [ ] **Task 09.** Add an offline scorer and report generator under `evaluation/`. Implement all formulas in [the scoring table](docs/EVALUATION.md), a per-case decision record, a four-class confusion matrix, and a separate action-safety report. Fix the extraction evaluator so schema validity actually validates the output.
+- [x] **Task 09.** Add an offline scorer and report generator under `evaluation/`. Implement all formulas in [the scoring table](docs/EVALUATION.md), a per-case decision record, a four-class confusion matrix, and a separate action-safety report. Fix the extraction evaluator so schema validity actually validates the output.
 - **Decision.** Fixed-label [macro-F1][f1] keeps each severity visible. Overall accuracy can hide rare urgent errors. Separate evidence support from correctness and separate missing data from zero. Preserve the original capture when applying review decisions.
 - **Acceptance.** Hand-calculated tests cover a wrong priority, abstention on an answerable input, a correct but unsupported cause, an extra tool, missing usage, ties in p95 and zero denominators. A failed run cannot improve the score by disappearing. Regeneration is deterministic with no provider calls.
 

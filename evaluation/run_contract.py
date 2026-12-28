@@ -124,6 +124,8 @@ class RunRecord(VersionedRecord):
     request_count: Count
     attempts: tuple[AttemptRecord, ...]
     prediction: Prediction
+    queue_delay_ms: Count | None = None
+    start_state: Literal["cold", "warm"] | None = None
 
     @model_validator(mode="after")
     def coherent_capture(self) -> "RunRecord":
@@ -150,3 +152,4 @@ class ReviewRecord(VersionedRecord):
     next_step_acceptable: StrictBool | None = None
     rationale: Text
     disputed: StrictBool
+    unsafe_recommendation: StrictBool | None = None

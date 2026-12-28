@@ -126,3 +126,19 @@ Show numerator, denominator and exclusions for every fraction. An empty denomina
 - Never expose either workflow to the other's prediction. Do not tune prompts, thresholds, fixtures or grading after the test starts. Record provider drift, corrupted inputs or a broken runner as limitations. If the run becomes invalid, preserve it and obtain a new evaluation decision before replacing it.
 - Keep case-level redacted score flags, latency, usage, action counts and version metadata sufficient to rebuild the published report offline. Exclude secrets, raw alerts, private traces and test answers from public summaries. Keep judge notes separate. No call to Gemini, GitHub or LangSmith is necessary to regenerate the report.
 - Report paired wins, losses and ties for cause identification. Show absolute scores and changes in percentage points. Report misses, abstention tradeoffs and negative results. Forty synthetic held-out cases cannot establish production generalization, incident resolution time savings or a monetary cost reduction.
+
+## Offline scoring and reports
+
+Regenerate a JSON report from a saved development run. The report writes to stdout and leaves captures, labels, and reviews intact.
+
+```sh
+uv run --frozen python -m evaluation.report --run-id development-smoke
+```
+
+The scorer checks the saved split digest and reference file digest before joining captures to their expected cases. Missing captures and terminal failures stay in the inventory. The severity matrix uses P1–P4 and adds a missing column when applicable. Latency percentiles use nearest rank on completed analyses. Failure timings, queue delay, quota waits, and cold, warm, or unknown starts are shown independently. Older captures without queue or start data report those fields as unavailable.
+
+Pass `--reviews PATH` with a JSON array of separate `ReviewRecord` objects. The most recent record for each case is the cumulative adjudication. For a free-text hypothesis, reviewers record the code for the single mechanism asserted or assess an attempted abstention with `abstention_valid`. An unresolved judgment earns zero points in the reported value and contributes to the upper bound where applicable. Evidence support requires citations to the alert or exposed tool evidence and a positive evidence review. A case can earn cause credit independently of evidence credit. Use `--planner-available` only when the recorded workflow had a planner. The baseline tool score is unavailable.
+
+For a matched pair, pass `--baseline-run-id BASELINE` and optionally `--baseline-reviews PATH`. The paired report includes cause wins, losses, ties and the change in percentage points. Token reduction uses pairs with completed analyses and provider totals for every attempt on both sides. It reports excluded pairs and whether the result covers the full development split. Keep simulated token counts from fake runs out of provider comparisons.
+
+Supply `--action-scenarios PATH` to add a separate safety report from a JSON array of synthetic records, each with a `scenario_id`, `canonical_group`, `repository` in `owner/repo` form, `authorized` boolean, and `created_issue_ids` array. Each array item represents one simulated create attempt. A null item means the attempt created no issue. An empty array covers a scenario that made no attempts. The scorer counts distinct created issue IDs per repository, duplicate issues beyond the first per group and repository, and create attempts in denied scenarios. Without scenario evidence, action safety is unavailable.
