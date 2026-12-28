@@ -29,6 +29,8 @@ Use an explicit cause vocabulary shared by both scorers, such as pool exhaustion
 
 The [round-trip example](../evaluation/examples/) contains one synthetic illustration and a fabricated offline capture outside the scored corpus. Its alert, telemetry and reference files are separate, and the original eight extraction smoke examples remain in the LangSmith setup.
 
+The [development manifest](../evaluation/development/manifest.json) identifies the 60 synthetic development cases. Use the [development corpus review](../evaluation/development/REVIEW.md) for file boundaries, the development-only history seed, and label-review evidence.
+
 ### Building the 100 scenarios
 
 | Split | Families × examples | Diagnosable | Insufficient | P1 / P2 / P3 / P4 |

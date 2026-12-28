@@ -115,7 +115,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 06 — Assemble 60 development scenarios
 
-- [ ] **Task 06.** Create 15 independent failure families with four synthetic incidents each. Use small reviewed JSON fixtures, shared telemetry builders if needed and explicit case IDs. Include incident time, service, environment and impact. Provide unrelated telemetry and misleading historical matches.
+- [x] **Task 06.** Create 15 independent failure families with four synthetic incidents each. Use small reviewed JSON fixtures, shared telemetry builders if needed and explicit case IDs. Include incident time, service, environment and impact. Provide unrelated telemetry and misleading historical matches.
 - **Decision.** A small balanced suite is inspectable on a free quota. Copying postmortems into alerts leaks answers. Random variations of one template overstate generalization. Group by causal mechanism and scenario lineage using [grouped split principles][split].
 - **Acceptance.** Validate 60 unique cases, 45 diagnosable and 15 insufficient, with 15 per severity. Cover all three tools, multi-tool and no-tool cases, benign outcomes and missing telemetry. Independently review label consistency and record who or what reviewed it. No held-out files are needed to run development.
 

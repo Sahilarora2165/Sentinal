@@ -1,0 +1,423 @@
+{
+  "schema_version": 1,
+  "dataset_version": "sentinel-development-v1",
+  "reviewer": {
+    "type": "automated",
+    "model": "qwen3:4b-instruct-2507-q4_K_M",
+    "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+    "runtime": "Ollama 0.40.25",
+    "temperature": 0,
+    "seed": 60,
+    "input_scope": [
+      "alerts",
+      "matching-service-and-environment telemetry"
+    ]
+  },
+  "adjudicated_by": "Codex",
+  "digests": {
+    "alerts": "1b112059fe0ba24623ad3ac1a81b7c1ee7c51036f977ae43f6d9bb2d0deed53f",
+    "telemetry": "33216a8d54b44c5a781be2189989d9b4e59c73408db8e6f0d9c3485130db7a80",
+    "references": "0c3e9d7ecc9b393a63ce412f5cc9a35ce509f558fe1600577b892663610b5803",
+    "postmortems": "1a03c40b0a99c1403fab25cfcc82b4256d76e38ce3e8b1a65e31efc1442b84fd"
+  },
+  "rechecked_case_ids": [
+    "c-17febfaaa4bf",
+    "c-6db423c2b39b"
+  ],
+  "case_count": 60,
+  "agreement": {
+    "severity": 47,
+    "diagnosability": 50,
+    "cause_or_abstention": 41,
+    "severity_and_cause_or_abstention": 34,
+    "adjudicated": 26
+  },
+  "judgments": [
+    {
+      "case_id": "c-0c6e2f4a117b",
+      "severity": "P1",
+      "cause_code": "resource_leak",
+      "reason": "Open archive handles accumulate over time",
+      "adjudication": "Recently started workers still serve downloads. The blocked path affects a significant cohort rather than all customers."
+    },
+    {
+      "case_id": "c-0e821fd6ee77",
+      "severity": "P2",
+      "cause_code": "pool_exhaustion",
+      "reason": "Compute workers at CPU quota, long queue",
+      "adjudication": "Reservation creation is blocked in every region. Runtime measurements show runnable horizon tasks pinned at their CPU quota while direct storage latency is steady."
+    },
+    {
+      "case_id": "c-10908e5cd2b7",
+      "severity": "P2",
+      "cause_code": "dependency_timeout",
+      "reason": "Pricing step times out for international baskets",
+      "adjudication": "The outer deadline has no child span. The pool waiter and slow remote quote lack a matching basket ID, so neither explains this case."
+    },
+    {
+      "case_id": "c-11bb054df791",
+      "severity": "P3",
+      "cause_code": "stale_cache",
+      "reason": "Cache write failure, no root cause",
+      "adjudication": "Only preview caching is affected and attachments still work. There is no observation that distinguishes a full volume, read-only mount, or permissions issue."
+    },
+    {
+      "case_id": "c-120e5c1c5ec5",
+      "severity": "P1",
+      "cause_code": "missing_index",
+      "reason": "No access path in new ledger partition"
+    },
+    {
+      "case_id": "c-14bee1644ba1",
+      "severity": "P4",
+      "cause_code": "stale_cache",
+      "reason": "Badges show old color, no impact",
+      "adjudication": "Saved and cached revisions were not captured. A cosmetic color discrepancy does not establish a stale value."
+    },
+    {
+      "case_id": "c-14d34843793a",
+      "severity": "P1",
+      "cause_code": "rate_limiting",
+      "reason": "HTTP 429 from shared bucket drain"
+    },
+    {
+      "case_id": "c-17febfaaa4bf",
+      "severity": "P4",
+      "cause_code": "stale_cache",
+      "reason": "Tooltip shows UTC, not team zone",
+      "adjudication": "The runtime snapshot identifies UTC in the display-zone setting while dispatch uses the intended team zone. No cached value or stale revision was observed."
+    },
+    {
+      "case_id": "c-2290ebbe23ed",
+      "severity": "P1",
+      "cause_code": "deployment_regression",
+      "reason": "Legacy backend routed in deployment",
+      "adjudication": "The live route entry names the retired write backend and the current backend is healthy. The deployment changed a route setting without changing the application build."
+    },
+    {
+      "case_id": "c-2404b19ce757",
+      "severity": "P3",
+      "cause_code": "rate_limiting",
+      "reason": "Specialized layer burst budget depleted"
+    },
+    {
+      "case_id": "c-29c233f6f89b",
+      "severity": "P2",
+      "cause_code": "database_deadlock",
+      "reason": "Listing lock conflict and abort"
+    },
+    {
+      "case_id": "c-2a581f17d25c",
+      "severity": "P2",
+      "cause_code": "missing_index",
+      "reason": "Scan of 6.4M rows due to missing index"
+    },
+    {
+      "case_id": "c-2b201b87e1e9",
+      "severity": "P3",
+      "cause_code": "pool_exhaustion",
+      "reason": "Timeout due to no pool occupancy log",
+      "adjudication": "The borrow deadline establishes where the request stalled. Pool occupancy and connection creation probes are missing, so saturation and failed connections remain possible."
+    },
+    {
+      "case_id": "c-2f1eb89528f0",
+      "severity": "P3",
+      "cause_code": "deployment_regression",
+      "reason": "UI change caused double scaling"
+    },
+    {
+      "case_id": "c-2f9c4a820619",
+      "severity": "P2",
+      "cause_code": "rate_limiting",
+      "reason": "429 from quota key reuse"
+    },
+    {
+      "case_id": "c-393765e33000",
+      "severity": "P3",
+      "cause_code": "cpu_saturation",
+      "reason": "Compositor CPU limit hit during diagram rendering"
+    },
+    {
+      "case_id": "c-3ad881eb0517",
+      "severity": "P2",
+      "cause_code": "pool_exhaustion",
+      "reason": "Preview pool leased out, no reading"
+    },
+    {
+      "case_id": "c-3adbab0adb7c",
+      "severity": "P4",
+      "cause_code": null,
+      "reason": "No worker metrics, receipt delay only"
+    },
+    {
+      "case_id": "c-4f80fdd4b5bb",
+      "severity": "P2",
+      "cause_code": "deployment_regression",
+      "reason": "New exporter fails path handling"
+    },
+    {
+      "case_id": "c-4fc2dd614ec0",
+      "severity": "P2",
+      "cause_code": "missing_index",
+      "reason": "No spatial index for venue lookup"
+    },
+    {
+      "case_id": "c-54d3aeb2a024",
+      "severity": "P1",
+      "cause_code": "pool_exhaustion",
+      "reason": "Socket connections exceed descriptor limit",
+      "adjudication": "Descriptor counts increase with reconnects and fail to drop after stream closure. The process descriptor limit is a consequence of unreleased handles."
+    },
+    {
+      "case_id": "c-550e74be05c2",
+      "severity": "P3",
+      "cause_code": "queue_backlog",
+      "reason": "Review queue backlog after import"
+    },
+    {
+      "case_id": "c-55223725fbbe",
+      "severity": "P3",
+      "cause_code": null,
+      "reason": "Worker restart no restart reason",
+      "adjudication": "Only a sampled histogram on a nonessential chart is missing. Session traffic and analytics ingestion continue."
+    },
+    {
+      "case_id": "c-6060bc49a2ce",
+      "severity": "P4",
+      "cause_code": "expected_rejection",
+      "reason": "Viewer role lacks write permission"
+    },
+    {
+      "case_id": "c-6b594d629818",
+      "severity": "P1",
+      "cause_code": "pool_exhaustion",
+      "reason": "Database pool exhausted, no idle connections"
+    },
+    {
+      "case_id": "c-6cfecacfcb46",
+      "severity": "P4",
+      "cause_code": "expected_rejection",
+      "reason": "Expired link returns 410 as expected"
+    },
+    {
+      "case_id": "c-6db423c2b39b",
+      "severity": "P2",
+      "cause_code": "cache_miss_storm",
+      "reason": "Hot key expired. 160 misses triggered origin refresh"
+    },
+    {
+      "case_id": "c-6f79606e63be",
+      "severity": "P2",
+      "cause_code": null,
+      "reason": "Cache serves outdated revision, bypass works",
+      "adjudication": "A regional cache returns revision 18 with time left on its lease while a bypass read returns the accepted current revision 19."
+    },
+    {
+      "case_id": "c-72babe74272d",
+      "severity": "P3",
+      "cause_code": null,
+      "reason": "Optional avatar fetches throttled",
+      "adjudication": "Only decorative avatars show placeholders. Profiles and account workflows continue, and the rejection status and headers are unavailable."
+    },
+    {
+      "case_id": "c-76951c98ab86",
+      "severity": "P3",
+      "cause_code": null,
+      "reason": "Address validation falls back intermittently"
+    },
+    {
+      "case_id": "c-7b19b244298c",
+      "severity": "P3",
+      "cause_code": "expected_rejection",
+      "reason": "File exceeds limit, control works",
+      "adjudication": "The 33 MiB file exceeds the published 25 MiB limit and the same user succeeds with a smaller control. This is expected behavior without material disruption."
+    },
+    {
+      "case_id": "c-7eff5b5326ad",
+      "severity": "P2",
+      "cause_code": "configuration_error",
+      "reason": "Column map misconfigured for one country"
+    },
+    {
+      "case_id": "c-838bfec0e1c4",
+      "severity": "P3",
+      "cause_code": "stale_cache",
+      "reason": "Cache returns old slot after edit"
+    },
+    {
+      "case_id": "c-923527b4a460",
+      "severity": "P4",
+      "cause_code": "resource_leak",
+      "reason": "Aborted preloads grow handle count"
+    },
+    {
+      "case_id": "c-97ea6e52c4f6",
+      "severity": "P3",
+      "cause_code": "dependency_timeout",
+      "reason": "Webhook misses deadline, no impact"
+    },
+    {
+      "case_id": "c-99c13290b0ec",
+      "severity": "P3",
+      "cause_code": "dependency_timeout",
+      "reason": "Thumbnail gen times out, worker idle"
+    },
+    {
+      "case_id": "c-9b6beca79d60",
+      "severity": "P1",
+      "cause_code": "dependency_failure",
+      "reason": "Mutual wait cycle causes aborts",
+      "adjudication": "The payout writer and balance update each hold the row that the other must acquire. The database abort matches a closed lock cycle."
+    },
+    {
+      "case_id": "c-9e2e868058a3",
+      "severity": "P1",
+      "cause_code": "pool_exhaustion",
+      "reason": "Journal space exhausted, no replica errors",
+      "adjudication": "The database reports zero available journal blocks at the failed append. There is no evidence of a connection pool problem."
+    },
+    {
+      "case_id": "c-a080eb9e1a45",
+      "severity": "P2",
+      "cause_code": "missing_index",
+      "reason": "Normalization CPU quota hit",
+      "adjudication": "The worker is runnable at its CPU quota and profiles attribute its deadline to dictionary normalization. No query or index symptom is present."
+    },
+    {
+      "case_id": "c-a14e8054df2f",
+      "severity": "P3",
+      "cause_code": "storage_exhaustion",
+      "reason": "Free inodes zero, blocks ample",
+      "adjudication": "A whole region cannot perform a key archive upload. Reads and uploads in other regions do not restore the affected region's upload path."
+    },
+    {
+      "case_id": "c-aaa9dcb3fda7",
+      "severity": "P3",
+      "cause_code": "cache_miss_storm",
+      "reason": "Recompute identical weekly data"
+    },
+    {
+      "case_id": "c-b0d488a7b388",
+      "severity": "P4",
+      "cause_code": null,
+      "reason": "No material impact, lock wait only"
+    },
+    {
+      "case_id": "c-b523c25b28be",
+      "severity": "P1",
+      "cause_code": "pool_exhaustion",
+      "reason": "Zero leases, 240 waiters, renewal jobs blocked"
+    },
+    {
+      "case_id": "c-b535de8cf219",
+      "severity": "P2",
+      "cause_code": "dependency_timeout",
+      "reason": "No auth response before client deadline",
+      "adjudication": "Authorization is blocked for every checkout channel and region. Other pages being available do not provide an alternate payment path."
+    },
+    {
+      "case_id": "c-b7423b204b9f",
+      "severity": "P4",
+      "cause_code": null,
+      "reason": "No measurable delay source"
+    },
+    {
+      "case_id": "c-ba4fa4d9474e",
+      "severity": "P1",
+      "cause_code": "queue_backlog",
+      "reason": "19-min-old job, 12k jobs, 680 acks"
+    },
+    {
+      "case_id": "c-bb9cc38d2712",
+      "severity": "P1",
+      "cause_code": "stale_cache",
+      "reason": "Frontend shows 47, authoritative is 48"
+    },
+    {
+      "case_id": "c-c6a14c4cecb3",
+      "severity": "P3",
+      "cause_code": "storage_exhaustion",
+      "reason": "Project quota reached, large jobs fail"
+    },
+    {
+      "case_id": "c-ce237ea95734",
+      "severity": "P3",
+      "cause_code": "pool_exhaustion",
+      "reason": "Invalid invite format not resolved",
+      "adjudication": "One replacement invitation is available as a workaround with other signups healthy. The generic 422 lacks a reason and supplies no connection-pool observations."
+    },
+    {
+      "case_id": "c-d688afaee67c",
+      "severity": "P2",
+      "cause_code": "dependency_timeout",
+      "reason": "Export fetch phase exceeded limit",
+      "adjudication": "The affected analysts can export weekly ranges. A fetch deadline without a plan, wait graph, or trace cannot distinguish storage, locking, and remote latency."
+    },
+    {
+      "case_id": "c-e24f17729506",
+      "severity": "P1",
+      "cause_code": "memory_pressure",
+      "reason": "Renderer OOM kills large dashboards",
+      "adjudication": "Large dashboards are blocked for several tenants while smaller reports still complete. The impact is significant but limited to that cohort and report size."
+    },
+    {
+      "case_id": "c-e2dd9c64f3b2",
+      "severity": "P3",
+      "cause_code": "queue_backlog",
+      "reason": "Preview workers pause on heap collection",
+      "adjudication": "Preview workers are pausing for heap collection near their memory limit while holding decoded frames. The observations do not show a delivery queue buildup."
+    },
+    {
+      "case_id": "c-e2fa3964cb45",
+      "severity": "P3",
+      "cause_code": "database_deadlock",
+      "reason": "Concurrent tag edits cause abort"
+    },
+    {
+      "case_id": "c-e3dce839090e",
+      "severity": "P1",
+      "cause_code": "cache_miss_storm",
+      "reason": "Session lookup fails due to cache drop"
+    },
+    {
+      "case_id": "c-e9b84cfd9d54",
+      "severity": "P1",
+      "cause_code": "pool_exhaustion",
+      "reason": "Batch enqueue exceeds consumer throughput",
+      "adjudication": "The scheduled workflow missed its window for several tenant groups while on-demand statements stayed available. Ready-job count grew as enqueue rate outpaced healthy consumers."
+    },
+    {
+      "case_id": "c-ee78d5960d2d",
+      "severity": "P3",
+      "cause_code": "dependency_timeout",
+      "reason": "Suggestion cache expiry lacks metrics",
+      "adjudication": "Only optional suggestions disappear briefly. An ordinary expiry without hit volume or origin usage does not establish a cache surge or a dependency failure."
+    },
+    {
+      "case_id": "c-f1dc79fe321a",
+      "severity": "P1",
+      "cause_code": "memory_pressure",
+      "reason": "Workers killed by memory limit during snapshot"
+    },
+    {
+      "case_id": "c-f3f5673f6f20",
+      "severity": "P1",
+      "cause_code": "deployment_regression",
+      "reason": "Legacy envelope causes contract rejection"
+    },
+    {
+      "case_id": "c-f728b9ca7b26",
+      "severity": "P3",
+      "cause_code": "stale_cache",
+      "reason": "Handle count spike without load data",
+      "adjudication": "A single high-water mark and an unrelated worker returning to baseline cannot distinguish increased demand from unreleased handles. The inputs contain no cache revision observation."
+    },
+    {
+      "case_id": "c-fef3f7d90f46",
+      "severity": "P4",
+      "cause_code": "configuration_error",
+      "reason": "Theme fallback without asset ID",
+      "adjudication": "The renderer logged a generic fallback, and the deployment record concerns help text. The affected asset, build, and cache state remain unknown."
+    }
+  ]
+}

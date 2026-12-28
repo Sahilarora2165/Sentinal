@@ -1,0 +1,77 @@
+[
+  {
+    "service_name": "access-policy",
+    "error_type": "WorkerExitLoop",
+    "summary": "Authorization workers previously exited because a required policy file was unreadable. Memory stayed below a third of the limit. Correcting file permissions restored readiness."
+  },
+  {
+    "service_name": "availability-grid",
+    "error_type": "SchedulerComputeTimeout",
+    "summary": "Availability requests previously timed out while workers waited for a slow database replica. CPU quota metrics and runnable queues were normal. Recovering replica latency restored access."
+  },
+  {
+    "service_name": "booking-sign",
+    "error_type": "RouteMapUnavailable",
+    "summary": "Booking endpoints appeared missing during an earlier discovery outage. The route table was correct but the discovery service returned a stale node list. Refreshing discovery restored lookup."
+  },
+  {
+    "service_name": "cart-command",
+    "error_type": "CommitContractError",
+    "summary": "An earlier cart contract error occurred when a shared cart-state snapshot was truncated. Every deployed adapter used the supported envelope. Restoring the snapshot fixed validation."
+  },
+  {
+    "service_name": "checkout-capture",
+    "error_type": "CaptureDelayAlarm",
+    "summary": "Checkout capture previously stalled because a partner response never arrived, while the broker remained empty. Sending traffic to the approved partner route restored captures."
+  },
+  {
+    "service_name": "checkout-policy",
+    "error_type": "PolicyVersionMismatch",
+    "summary": "An earlier policy mismatch came from two authoritative terms writers publishing different revisions. Cache bypass confirmed the source mismatch. Reconciling the writers restored confirmations."
+  },
+  {
+    "service_name": "edge-stream",
+    "error_type": "SocketAdmissionFailure",
+    "summary": "An earlier socket admission outage followed an erroneous listener setting. The process stopped accepting its public address while descriptor usage was low. Correcting the listener binding restored new connections."
+  },
+  {
+    "service_name": "merchant-ledger",
+    "error_type": "LedgerReadDeadline",
+    "summary": "Ledger reads timed out during a replica failover. The new replica was still replaying its journal and could not serve reads. Switching reads to the ready replica restored service."
+  },
+  {
+    "service_name": "orders-journal",
+    "error_type": "AcquireWaitTimeout",
+    "summary": "A previous order incident followed a database proxy certificate rotation. Connection handshakes failed on direct probes as well as on writer requests. Restoring the trusted proxy certificate repaired connectivity."
+  },
+  {
+    "service_name": "payout-settle",
+    "error_type": "SettlementTransactionAbort",
+    "summary": "Payout transactions once aborted because their serializer detected stale reads after a replica promotion. The wait graph was acyclic. Waiting for replica convergence restored settlements."
+  },
+  {
+    "service_name": "receipt-ledger",
+    "error_type": "CommitWriteFailure",
+    "summary": "A previous receipt journal failed writes after the mount was remounted read-only. Blocks and inodes remained available. Restoring the approved writable mount repaired persistence."
+  },
+  {
+    "service_name": "register-intake",
+    "error_type": "WriteThrottleNotice",
+    "summary": "A past registration surge exhausted the downstream admission engine's concurrent write slots. Polling had its own budget. Restoring the stalled admission workers cleared rejections."
+  },
+  {
+    "service_name": "session-lookup",
+    "error_type": "SessionLookupOverload",
+    "summary": "Session lookup previously overloaded when an upstream shard became unavailable. Cache hits stayed near their usual ratio. Restoring the upstream shard stabilized validation."
+  },
+  {
+    "service_name": "studio-import",
+    "error_type": "FileSizeNotice",
+    "summary": "An earlier preview import regression rejected a valid 12 MiB file after misreading expanded archive size. Fixing archive-size estimation restored valid imports."
+  },
+  {
+    "service_name": "tender-router",
+    "error_type": "UpstreamDeadline",
+    "summary": "During an earlier tender outage, a local gateway connection wait consumed the parent deadline. Network authorizations that reached the processor completed on time. Freeing local connections restored throughput."
+  }
+]
