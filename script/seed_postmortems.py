@@ -6,7 +6,7 @@ from typing import Any, Dict
 from dotenv import load_dotenv
 from sqlalchemy import func, select
 
-from app.database.database import AsyncSessionLocal, engine
+from app.database.database import get_engine, get_session_factory
 from app.models.postmortem import Postmortem
 from app.service.embedding_service import EmbeddingService
 
@@ -23,7 +23,8 @@ def load_postmortems() -> list[Dict[str, Any]]:
 async def seed():
     embedding_service = EmbeddingService()
 
-    async with AsyncSessionLocal() as db:
+    session_factory = get_session_factory()
+    async with session_factory() as db:
         try:
             result = await db.execute(select(func.count()).select_from(Postmortem))
             existing_count = result.scalar()
@@ -54,7 +55,7 @@ async def seed():
             await db.rollback()
             raise
 
-    await engine.dispose()
+    await get_engine().dispose()
 
 
 if __name__ == "__main__":

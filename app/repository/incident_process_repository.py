@@ -3,7 +3,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.interface.incident_process_interface import IIncidentProcessInterface
 from app.models.agent_finding import AgentFinding
-from app.models.github_action import GithubActionFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
 
@@ -34,13 +33,12 @@ class IncidentProcessRepository(IIncidentProcessInterface):
         raw: RawIncident,
         parsed: ParsedIncident,
         findings: list[AgentFinding],
-        github_finding: GithubActionFinding,
     ) -> ParsedIncident:
         self.db.add(parsed)
         for f in findings:
             self.db.add(f)
-        self.db.add(github_finding)
         raw.status = "processed"
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(parsed)
+        await self.db.commit()
         return parsed

@@ -48,7 +48,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Sentinel - Incident Response System",
-    description="Autonomous multi-agent incident response system using LangGraph, MCP, and LLMs — diagnoses production errors, classifies severity, and auto-files GitHub issues.",
+    description="Autonomous multi-agent incident response system using LangGraph, MCP, and LLMs — diagnoses production errors, classifies severity, and drafts remediation guidance.",
     lifespan=lifespan,
     version="1.0.0",
 )

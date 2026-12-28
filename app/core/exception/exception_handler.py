@@ -1,5 +1,6 @@
 import traceback
 from datetime import UTC, datetime
+from email.utils import formatdate
 from typing import Any, Dict, cast
 
 from fastapi import Request
@@ -7,6 +8,7 @@ from fastapi.exceptions import HTTPException as FastAPIHTTPException
 from fastapi.responses import JSONResponse
 
 from app.core.exception.base_exception import SentinelException
+from app.core.exception.llm_exception import LLMQuotaError
 from app.core.logger import logger
 from app.core.settings import settings
 
@@ -43,15 +45,17 @@ async def app_exception_handler(request: Request, exc: Exception) -> JSONRespons
         raise exc
 
     logger.warning(
-        f"SentinelException | request_id={request.state.request_id} | "
-        f"code={exc.code} | message={exc.message} | details={exc.details} | "
-        f"cause={exc.__cause__!r} | path={request.url.path}",
-        exc_info=exc.__cause__ or exc,
+        "SentinelException | request_id=%s | code=%s | path=%s",
+        _request_id(request),
+        exc.code,
+        request.url.path,
     )
     response = JSONResponse(
         status_code=exc.status_code,
         content=_error_body(exc.code, exc.message, request, exc.details),
     )
+    if isinstance(exc, LLMQuotaError):
+        response.headers["Retry-After"] = formatdate(exc.retry_at, usegmt=True)
     return _with_request_id_header(response, request)
 
 

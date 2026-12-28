@@ -5,7 +5,7 @@ from langchain_core.runnables import RunnableConfig
 
 from app.agentic_workflow.nodes.base_node import BaseNode
 from app.agentic_workflow.state.incident_state import IncidentState
-from app.core.exception import NodeExecutionError
+from app.core.exception import NodeExecutionError, SentinelException
 
 
 class AgentNode(BaseNode):
@@ -34,6 +34,8 @@ class AgentNode(BaseNode):
 
         try:
             result = await self.method(**kwargs)
+        except SentinelException:
+            raise
         except Exception as e:
             raise NodeExecutionError(
                 message=f"{self.method_name} failed", details=str(e)

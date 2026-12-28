@@ -1,5 +1,4 @@
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict
@@ -10,6 +9,7 @@ from mcp.client.stdio import stdio_client
 
 from app.core.exception import GitHubMCPClientError
 from app.core.logger import logger
+from app.core.settings import settings
 
 SERVER_SCRIPT = str(
     Path(__file__).resolve().parents[2] / "mcp_servers" / "github_tools" / "server.py"
@@ -21,14 +21,21 @@ class GitHubMCPClient:
     async def create_github_issue(
         self, title: str, body: str, severity: str = "unknown"
     ) -> Dict[str, Any]:
+        environment = {
+            "GITHUB_TOKEN": settings.github_token,
+            "GITHUB_REPO_OWNER": settings.github_repo_owner,
+            "GITHUB_REPO_NAME": settings.github_repo_name,
+        }
+        missing = [name for name, value in environment.items() if not value.strip()]
+        if missing:
+            raise GitHubMCPClientError(
+                message="GitHub issue creation requires " + ", ".join(missing)
+            )
+
         server_params = StdioServerParameters(
             command=sys.executable,
             args=[SERVER_SCRIPT],
-            env={
-                name: os.environ[name]
-                for name in ("GITHUB_TOKEN", "GITHUB_REPO_OWNER", "GITHUB_REPO_NAME")
-                if name in os.environ
-            },
+            env=environment,
         )
 
         try:

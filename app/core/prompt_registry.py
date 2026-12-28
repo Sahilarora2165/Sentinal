@@ -1,30 +1,26 @@
-from functools import cache
-
+from langchain_core.prompts import ChatPromptTemplate
 from langsmith import Client
 
 from app.core.exception import PromptFetchError
-from app.core.logger import logger
 from app.core.settings import settings
+from app.prompt_library.prompts import PROMPT_TEMPLATES
+
+
+def create_langsmith_client() -> Client:
+    if not settings.langsmith_api_key.strip():
+        raise PromptFetchError(message="LANGSMITH_API_KEY is required for LangSmith")
+    return Client(
+        api_key=settings.langsmith_api_key,
+        api_url=settings.langsmith_endpoint or None,
+        workspace_id=settings.langsmith_workspace_id or None,
+    )
 
 
 class PromptRegistry:
-    def __init__(self) -> None:
-        self.client = Client(
-            api_key=settings.langsmith_api_key,
-            workspace_id=settings.langsmith_workspace_id,
-        )
-
-    def get_prompt(self, prompt_name: str):
-        return _cached_pull(self.client, prompt_name)
-
-
-@cache
-def _cached_pull(client: Client, prompt_name: str):
-    try:
-        return client.pull_prompt(prompt_name)
-    except Exception as e:
-        logger.error(f"Failed to pull prompt '{prompt_name}' from LangSmith: {e}")
-        raise PromptFetchError(
-            message=f"Could not load prompt '{prompt_name}' from LangSmith",
-            details=str(e),
-        ) from e
+    def get_prompt(self, prompt_name: str) -> ChatPromptTemplate:
+        try:
+            return PROMPT_TEMPLATES[prompt_name]
+        except KeyError as e:
+            raise PromptFetchError(
+                message=f"Unknown local prompt '{prompt_name}'"
+            ) from e

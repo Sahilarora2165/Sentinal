@@ -11,8 +11,12 @@ from app.core.exception.integration_exception import (
 )
 from app.core.exception.llm_exception import (
     EmbeddingServiceError,
+    LLMBudgetError,
     LLMInitializationError,
+    LLMInputError,
     LLMInvocationError,
+    LLMQuotaError,
+    LLMResponseValidationError,
     PromptFetchError,
 )
 from app.core.exception.repository_exception import (
@@ -28,8 +32,12 @@ __all__ = [
     "EmbeddingServiceError",
     "GitHubClientError",
     "GitHubMCPClientError",
+    "LLMBudgetError",
     "LLMInitializationError",
+    "LLMInputError",
     "LLMInvocationError",
+    "LLMQuotaError",
+    "LLMResponseValidationError",
     "NodeExecutionError",
     "NotFoundException",
     "PromptFetchError",

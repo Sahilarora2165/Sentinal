@@ -77,31 +77,31 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 00 — Preserve upstream attribution
 
-- [ ] **Task 00.** Restore the original MIT notice from [the source revision](https://github.com/arun-nivaas/Sentinel-incident-response/blob/ff8803964841a804d634ec7236626f8f989de5a5/LICENSE) in the portfolio branch. Add a short README provenance section separating the inherited workflow from subsequent work. Leave the original checkout's pending edits alone.
+- [x] **Task 00.** Restore the original MIT notice from [the source revision](https://github.com/arun-nivaas/Sentinel-incident-response/blob/ff8803964841a804d634ec7236626f8f989de5a5/LICENSE) in the portfolio branch. Add a short README provenance section separating the inherited workflow from subsequent work. Leave the original checkout's pending edits alone.
 - **Decision.** The portfolio snapshot lacks the upstream notice. Preserve the original text verbatim. A repository link alone omits the notice and a fresh license would lose the original attribution.
 - **Acceptance.** Compare the file byte for byte against `ff88039:LICENSE` in the source history. Verify the attribution link and ensure no unimplemented features or measurements are claimed. Only documentation changes in this task.
 
 ### 01 — Make local tests independent of external secrets
 
-- [ ] **Task 01.** Inspect `app/core/settings.py`, `tests/conftest.py`, `.env.test`, `.env.example` and CI. Align the LangSmith variable names, remove the database URL print, make remote settings conditional and avoid constructing live clients on import.
+- [x] **Task 01.** Inspect `app/core/settings.py`, `tests/conftest.py`, `.env.test`, `.env.example` and CI. Align the LangSmith variable names, remove the database URL print, make remote settings conditional and avoid constructing live clients on import.
 - **Decision.** Local fake settings and injected clients exercise real application wiring. Real CI secrets couple tests to accounts. Mocking the entire settings layer hides configuration mistakes. Keep validation at the boundary that enables each integration. See [OWASP logging][logging].
 - **Acceptance.** In a clean checkout with no private environment or network, the existing suite collects and passes with installed dependencies. A missing key fails only when its live mode is selected. Capture a fresh coverage baseline with `uv run --frozen pytest --cov=app --cov-report=term-missing`. A sentinel credential never appears in captured output.
 
 ### 02 — Remove automatic writes and preserve error identity
 
-- [ ] **Task 02.** In `incident_graph.py`, end analysis after remediation. In `incident_process_service.py` save analysis without an empty GitHub record. Fix the incorrect GitHub label in `root_cause_node.py`, distinguish attempts from retries, and preserve provider, tool and database errors across layers.
+- [x] **Task 02.** In `incident_graph.py`, end analysis after remediation. In `incident_process_service.py` save analysis without an empty GitHub record. Fix the incorrect GitHub label in `root_cause_node.py`, distinguish attempts from retries, and preserve provider, tool and database errors across layers.
 - **Decision.** A separate delivery step survives a GitHub outage. A database rollback cannot undo an external write. A prompt telling the model to be careful cannot enforce authorization. Keep the old retry condition behavior while correcting the counter. See [LangGraph side effects][approvals].
 - **Acceptance.** Mocked graph tests show zero GitHub calls for P1, P4 and low-confidence inputs. The first pass reports zero retries, the broadened pass one, and no third attempt occurs. An injected retrieval error retains its category. A commit failure rolls back without a write.
 
 ### 03 — Pin a free model and local prompt templates
 
-- [ ] **Task 03.** Adapt `app/llm/llm_provider.py`, `app/core/prompt_registry.py`, `app/prompt_library/prompts.py` and `script/push_prompt.py`. Build versioned templates locally from the current system and human messages. Route both roles through one configured Gemini ID and cache the client per process. Make LangSmith tracing and publishing opt-in.
+- [x] **Task 03.** Adapt `app/llm/llm_provider.py`, `app/core/prompt_registry.py`, `app/prompt_library/prompts.py` and `script/push_prompt.py`. Build versioned templates locally from the current system and human messages. Route both roles through one configured Gemini ID and cache the client per process. Make LangSmith tracing and publishing opt-in.
 - **Decision.** [Native structured output][schema] plus local Pydantic validation avoids a repair call for malformed prose. Local templates prevent an unpinned Hub change or a new per-request client from invalidating comparisons. Preserve the original four logical stages through task 10.
 - **Acceptance.** Both roles resolve to the specified ID. Tests render all four prompts including retrieved context and recurrence. No prompt pull, push or trace occurs by default. A bad response fails validation with a typed error. An explicitly enabled live check uses at most one synthetic request after verifying free access.
 
 ### 04 — Bound and measure every Gemini request
 
-- [ ] **Task 04.** Add a shared invocation boundary under `app/llm/`. Replace raw payload logging in `app/utils/response_log.py` and all four agents with the event fields in [the protocol](docs/EVALUATION.md). Add a serial request limiter, deadlines, attempt counter and daily budget. Include parsing failures in telemetry.
+- [x] **Task 04.** Add a shared invocation boundary under `app/llm/`. Replace raw payload logging in `app/utils/response_log.py` and all four agents with the event fields in [the protocol](docs/EVALUATION.md). Add a serial request limiter, deadlines, attempt counter and daily budget. Include parsing failures in telemetry.
 - **Decision.** Capture [provider usage][tokens] from the raw response alongside the parsed schema. Character estimates vary by input. Layered SDK and graph retries can multiply calls. Keep a single retry owner and use [provider backoff guidance][errors].
 - **Acceptance.** A fake clock proves a sixth attempt is impossible, quota exhaustion pauses new work, a transient error gets at most one retry and invalid requests never retry. SDK retries are disabled or accounted for. No missing usage becomes zero. Logs contain IDs and durations with no prompt, response, raw log, token secret or stack content.
 

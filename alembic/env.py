@@ -13,6 +13,8 @@ from app.database.database import Base
 from app.models import *
 
 settings = get_settings()
+if not settings.database_url.strip():
+    raise ValueError("DATABASE_URL is required for Alembic migrations")
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
