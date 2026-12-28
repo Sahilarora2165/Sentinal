@@ -1,4 +1,4 @@
-from functools import cache
+from functools import cache, cached_property
 
 from langsmith import Client
 
@@ -7,12 +7,20 @@ from app.core.logger import logger
 from app.core.settings import settings
 
 
+def create_langsmith_client() -> Client:
+    if not settings.langsmith_api_key.strip():
+        raise PromptFetchError(message="LANGSMITH_API_KEY is required for LangSmith")
+    return Client(
+        api_key=settings.langsmith_api_key,
+        api_url=settings.langsmith_endpoint or None,
+        workspace_id=settings.langsmith_workspace_id or None,
+    )
+
+
 class PromptRegistry:
-    def __init__(self) -> None:
-        self.client = Client(
-            api_key=settings.langsmith_api_key,
-            workspace_id=settings.langsmith_workspace_id,
-        )
+    @cached_property
+    def client(self) -> Client:
+        return create_langsmith_client()
 
     def get_prompt(self, prompt_name: str):
         return _cached_pull(self.client, prompt_name)

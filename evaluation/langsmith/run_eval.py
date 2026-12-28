@@ -1,16 +1,14 @@
 import asyncio
 from typing import Any, Dict
 
-from dotenv import load_dotenv
 from langsmith.evaluation import aevaluate
 
 from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
+from app.core.prompt_registry import create_langsmith_client
 from evaluation.langsmith.evaluators import (
     field_accuracy_evaluator,
     schema_validity_evaluator,
 )
-
-load_dotenv()
 
 DATASET_NAME = "log-analyzer-golden-v1"
 
@@ -25,6 +23,7 @@ async def main():
     results = await aevaluate(
         target,
         data=DATASET_NAME,
+        client=create_langsmith_client(),
         evaluators=[
             field_accuracy_evaluator,
             schema_validity_evaluator,

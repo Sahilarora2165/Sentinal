@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.constant import Constants
@@ -14,25 +14,31 @@ class Settings(BaseSettings):
     )
 
     # Google
-    google_api_key: str = Field(default=..., description="Google API key")
+    google_api_key: str = Field(default="", repr=False)
     gemini_reasoning_model: str = Field(default=Constants.GEMINI_3_5)
 
     # Postgresql URL
-    database_url: str = Field(default=..., description="Postgresql Database URL")
+    database_url: str = Field(default="", repr=False)
 
     # Github
-    github_token: str = Field(default=..., description="Github Access Token")
-    github_repo_owner: str = Field(default=..., description="Github Repositary Owner")
-    github_repo_name: str = Field(default=..., description="Gthub Repositary Name")
+    github_token: str = Field(default="", repr=False)
+    github_repo_owner: str = ""
+    github_repo_name: str = ""
 
     # log level
     log_level: str = Field(default="DEBUG", description="Application logging level")
 
     # langsmith
-    langsmith_api_key: str = Field(default=..., description="Langsmith API key")
-    langsmith_workspace_id: str = Field(
-        default=..., description="Langsmith workspace ID"
+    langsmith_api_key: str = Field(
+        default="",
+        repr=False,
+        validation_alias=AliasChoices("LANGSMITH_API_KEY", "LANGCHAIN_API_KEY"),
     )
+    langsmith_endpoint: str = Field(
+        default="",
+        validation_alias=AliasChoices("LANGSMITH_ENDPOINT", "LANGCHAIN_ENDPOINT"),
+    )
+    langsmith_workspace_id: str = ""
 
 
 @lru_cache

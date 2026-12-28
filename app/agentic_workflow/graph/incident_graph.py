@@ -1,3 +1,5 @@
+from functools import cache
+
 from langgraph.graph import END, StateGraph  # type: ignore
 
 from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
@@ -61,4 +63,6 @@ class IncidentGraphBuilder:
         return self._graph.compile()  # type: ignore
 
 
-incident_graph = IncidentGraphBuilder().build()
+@cache
+def get_incident_graph():
+    return IncidentGraphBuilder().build()

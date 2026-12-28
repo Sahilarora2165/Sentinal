@@ -1,18 +1,13 @@
-from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
-from langsmith import Client
 
 from app.core.constant import Constants
+from app.core.prompt_registry import create_langsmith_client
 from app.prompt_library.prompts import (
     LOG_ANALYZER_PROMPT,
     REMEDIATION_PROMPT,
     ROOT_CAUSE_PROMPT,
     SEVERITY_PROMPT,
 )
-
-load_dotenv()
-
-client = Client()
 
 # Log Analyzer
 
@@ -25,8 +20,6 @@ log_analyzer_prompt = ChatPromptTemplate.from_messages(
         ),
     ]
 )
-
-print(client.push_prompt(Constants.LOG_ANALYZER_PROMPT, object=log_analyzer_prompt))
 
 # RootCause Analyzer
 
@@ -50,8 +43,6 @@ root_cause_prompt = ChatPromptTemplate.from_messages(
     ]
 )
 
-print(client.push_prompt(Constants.ROOT_CAUSE_PROMPT, object=root_cause_prompt))
-
 # Severity Analyzer
 
 severity_prompt = ChatPromptTemplate.from_messages(
@@ -72,8 +63,6 @@ severity_prompt = ChatPromptTemplate.from_messages(
         ),
     ]
 )
-
-print(client.push_prompt(Constants.SEVERITY_PROMPT, object=severity_prompt))
 
 # Remediation Analyzer
 
@@ -99,4 +88,12 @@ remediation_prompt = ChatPromptTemplate.from_messages(
     ]
 )
 
-print(client.push_prompt(Constants.REMEDIATION_PROMPT, object=remediation_prompt))
+if __name__ == "__main__":
+    client = create_langsmith_client()
+    for name, prompt in (
+        (Constants.LOG_ANALYZER_PROMPT, log_analyzer_prompt),
+        (Constants.ROOT_CAUSE_PROMPT, root_cause_prompt),
+        (Constants.SEVERITY_PROMPT, severity_prompt),
+        (Constants.REMEDIATION_PROMPT, remediation_prompt),
+    ):
+        print(client.push_prompt(name, object=prompt))

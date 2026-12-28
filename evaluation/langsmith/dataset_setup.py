@@ -3,16 +3,12 @@ from uuid import UUID
 
 from langsmith import Client
 
-from app.core.settings import settings
-
-client = Client(
-    api_key=settings.langsmith_api_key, workspace_id=settings.langsmith_workspace_id
-)
+from app.core.prompt_registry import create_langsmith_client
 
 DATASET_NAME = "log-analyzer-golden-v1"
 
 
-def create_or_get_dataset():
+def create_or_get_dataset(client: Client):
 
     existing = list(client.list_datasets(dataset_name=DATASET_NAME))
     if existing:
@@ -23,7 +19,7 @@ def create_or_get_dataset():
     )
 
 
-def add_examples(dataset_id: UUID):
+def add_examples(client: Client, dataset_id: UUID):
 
     examples: List[Dict[str, Any]] = [
         {
@@ -228,6 +224,7 @@ def add_examples(dataset_id: UUID):
 
 
 if __name__ == "__main__":
-    dataset = create_or_get_dataset()
-    add_examples(dataset.id)
+    client = create_langsmith_client()
+    dataset = create_or_get_dataset(client)
+    add_examples(client, dataset.id)
     print(f"Dataset ready: {dataset.name} ({dataset.id})")

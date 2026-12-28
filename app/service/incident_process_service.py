@@ -4,7 +4,7 @@ from typing import Any, Dict, cast
 from langsmith import traceable  # type: ignore
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agentic_workflow.graph.incident_graph import incident_graph
+from app.agentic_workflow.graph.incident_graph import get_incident_graph
 from app.agentic_workflow.state.incident_state import IncidentState
 from app.core.exception import (
     DatabaseException,
@@ -48,7 +48,7 @@ class IncidentProcessService:
     ) -> tuple[ParsedIncident, Dict[str, Any]]:
         try:
             initial_state = await self._build_initial(raw)
-            final_state = await incident_graph.ainvoke(  # type: ignore
+            final_state = await get_incident_graph().ainvoke(  # type: ignore
                 initial_state, config={"configurable": {"db": self.db}}
             )
 

@@ -83,7 +83,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 01 — Make local tests independent of external secrets
 
-- [ ] **Task 01.** Inspect `app/core/settings.py`, `tests/conftest.py`, `.env.test`, `.env.example` and CI. Align the LangSmith variable names, remove the database URL print, make remote settings conditional and avoid constructing live clients on import.
+- [x] **Task 01.** Inspect `app/core/settings.py`, `tests/conftest.py`, `.env.test`, `.env.example` and CI. Align the LangSmith variable names, remove the database URL print, make remote settings conditional and avoid constructing live clients on import.
 - **Decision.** Local fake settings and injected clients exercise real application wiring. Real CI secrets couple tests to accounts. Mocking the entire settings layer hides configuration mistakes. Keep validation at the boundary that enables each integration. See [OWASP logging][logging].
 - **Acceptance.** In a clean checkout with no private environment or network, the existing suite collects and passes with installed dependencies. A missing key fails only when its live mode is selected. Capture a fresh coverage baseline with `uv run --frozen pytest --cov=app --cov-report=term-missing`. A sentinel credential never appears in captured output.
 
