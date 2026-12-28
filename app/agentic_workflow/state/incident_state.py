@@ -13,7 +13,7 @@ class IncidentState(TypedDict):
     root_cause_hypothesis: Optional[str]
     root_cause_confidence: Optional[float]
     rag_grounded: Optional[bool]
-    root_cause_retry_count: Optional[int]
+    root_cause_retry_count: Optional[int]  # None until the first attempt completes
     recurrence_count: Optional[int]
     severity_level: Optional[Literal["P1", "P2", "P3", "P4"]]
     severity_reasoning: Optional[str]

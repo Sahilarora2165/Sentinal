@@ -151,6 +151,6 @@ class ProcessedIncidentResponse(BaseModel):
     fix_confidence: float
     github_issue_body: str
 
-    # From GitHubActionNode — genuinely optional, external action may not occur
+    # Reserved for published issues. Analysis leaves these fields empty.
     github_issue_url: Optional[str]
     github_issue_number: Optional[int]

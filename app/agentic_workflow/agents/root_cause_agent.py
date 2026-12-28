@@ -12,6 +12,7 @@ from app.core.exception import (
     LLMInvocationError,
     PromptFetchError,
     RetrievalServiceError,
+    SentinelException,
 )
 from app.core.logger import logger
 from app.core.prompt_registry import PromptRegistry
@@ -64,6 +65,8 @@ class RootCauseAgent:
             embedding_start = perf_counter()
             query_embedding = self.embedding_service.embed_text(query_text)
             embedding_time = perf_counter() - embedding_start
+        except SentinelException:
+            raise
         except Exception as e:
             raise EmbeddingServiceError(
                 message="Failed to embed root-cause query text", details=str(e)
@@ -74,6 +77,8 @@ class RootCauseAgent:
                 query_embedding, top_k=2, broad=broad_retrieval
             )
             retrieval_time = perf_counter() - retrieval_start
+        except SentinelException:
+            raise
         except Exception as e:
             raise RetrievalServiceError(
                 message="Failed to retrieve similar postmortems", details=str(e)

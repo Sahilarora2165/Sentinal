@@ -4,7 +4,7 @@ from langchain_core.runnables import RunnableConfig
 
 from app.agentic_workflow.nodes.base_node import BaseNode
 from app.agentic_workflow.state.incident_state import IncidentState
-from app.core.exception import NodeExecutionError
+from app.core.exception import NodeExecutionError, SentinelException
 from app.core.logger import logger
 from app.mcp_client.github_mcp_client import GitHubMCPClient
 
@@ -34,6 +34,8 @@ class GitHubActionNode(BaseNode):
                 "github_issue_url": result.get("issue_url"),
                 "github_issue_number": result.get("issue_number"),
             }
+        except SentinelException:
+            raise
         except Exception as e:
             raise NodeExecutionError(
                 message="github_action_node failed", details=str(e)

@@ -89,7 +89,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 02 — Remove automatic writes and preserve error identity
 
-- [ ] **Task 02.** In `incident_graph.py`, end analysis after remediation. In `incident_process_service.py` save analysis without an empty GitHub record. Fix the incorrect GitHub label in `root_cause_node.py`, distinguish attempts from retries, and preserve provider, tool and database errors across layers.
+- [x] **Task 02.** In `incident_graph.py`, end analysis after remediation. In `incident_process_service.py` save analysis without an empty GitHub record. Fix the incorrect GitHub label in `root_cause_node.py`, distinguish attempts from retries, and preserve provider, tool and database errors across layers.
 - **Decision.** A separate delivery step survives a GitHub outage. A database rollback cannot undo an external write. A prompt telling the model to be careful cannot enforce authorization. Keep the old retry condition behavior while correcting the counter. See [LangGraph side effects][approvals].
 - **Acceptance.** Mocked graph tests show zero GitHub calls for P1, P4 and low-confidence inputs. The first pass reports zero retries, the broadened pass one, and no third attempt occurs. An injected retrieval error retains its category. A commit failure rolls back without a write.
 

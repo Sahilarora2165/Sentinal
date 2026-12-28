@@ -1,6 +1,6 @@
 # Sentinel
 
-Sentinel is a FastAPI service that analyzes incident logs. The existing LangGraph workflow extracts log fields, retrieves related postmortems, proposes a root cause, classifies severity, and drafts remediation guidance.
+Sentinel is a FastAPI service that analyzes incident logs. The existing LangGraph workflow extracts log fields, retrieves related postmortems, proposes a root cause, classifies severity, and drafts remediation guidance. Processing saves the analysis and returns a draft issue body. The issue URL and number are null because processing ends before publication.
 
 ## Provenance
 

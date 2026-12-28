@@ -1,0 +1,246 @@
+from datetime import UTC, datetime
+from typing import cast
+from unittest.mock import AsyncMock, Mock
+
+import pytest
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
+from app.agentic_workflow.agents.remediation_agent import RemediationAgent
+from app.agentic_workflow.agents.root_cause_agent import RootCauseAgent
+from app.agentic_workflow.agents.severity_agent import SeverityAgent
+from app.agentic_workflow.graph.incident_graph import get_incident_graph
+from app.agentic_workflow.nodes import root_cause_node
+from app.agentic_workflow.nodes.github_action_node import GitHubActionNode
+from app.agentic_workflow.state.incident_state import IncidentState
+from app.core.exception import (
+    DatabaseException,
+    GitHubMCPClientError,
+    LLMInvocationError,
+    NodeExecutionError,
+    RetrievalServiceError,
+)
+from app.llm.llm_factory import LLMFactory
+from app.mapper.incident_response_mapper import IncidentResponseMapper
+from app.mcp_client.github_mcp_client import GitHubMCPClient
+from app.models.agent_finding import AgentFinding
+from app.models.parsed_incident import ParsedIncident
+from app.models.raw_incident import RawIncident
+from app.repository.incident_process_repository import IncidentProcessRepository
+from app.schemas import LogAnalysisSchema, RemediationSchema, SeveritySchema
+from app.service.incident_process_service import IncidentProcessService
+
+
+@pytest.fixture
+def analysis(monkeypatch):
+    get_incident_graph.cache_clear()
+    github = AsyncMock(return_value={})
+    monkeypatch.setattr(GitHubMCPClient, "create_github_issue", github)
+    monkeypatch.setattr(LLMFactory, "create", Mock())
+    embedding = Mock()
+    embedding.embed_text.return_value = [0.0] * 768
+    monkeypatch.setattr(root_cause_node, "get_embedding_service", lambda: embedding)
+
+    async def analyze_logs(self, raw_payload):
+        return LogAnalysisSchema(service_name="checkout", error_type="Timeout")
+
+    async def analyze_severity(
+        self,
+        service_name,
+        error_type,
+        endpoint,
+        occurrence_count,
+        root_cause_hypothesis,
+    ):
+        return SeveritySchema(
+            severity_level="P1",
+            severity_reasoning="Synthetic impact",
+            severity_confidence=0.9,
+        )
+
+    async def analyze_remediation(self, severity_level):
+        return RemediationSchema(
+            suggested_fix="Check connection pool saturation",
+            fix_confidence=0.8,
+            github_issue_body=f"{severity_level} incident draft",
+        )
+
+    monkeypatch.setattr(LogAnalyzerAgent, "analyze_logs", analyze_logs)
+    monkeypatch.setattr(SeverityAgent, "analyze_severity", analyze_severity)
+    monkeypatch.setattr(RemediationAgent, "analyze_remediation", analyze_remediation)
+    yield github
+    get_incident_graph.cache_clear()
+
+
+@pytest.fixture
+def processing():
+    db = Mock(spec=AsyncSession)
+    service = IncidentProcessService(IncidentProcessRepository(db), db)
+    raw = RawIncident(id=1, raw_payload="Synthetic checkout timeout", status="pending")
+    return db, service, raw
+
+
+def mock_root_cause(monkeypatch, confidence, grounded=False):
+    root_cause = AsyncMock(
+        return_value={
+            "root_cause_hypothesis": "Connection pool saturated",
+            "root_cause_confidence": confidence,
+            "rag_grounded": grounded,
+        }
+    )
+    monkeypatch.setattr(RootCauseAgent, "analyze_root_cause", root_cause)
+    return root_cause
+
+
+@pytest.mark.parametrize(
+    ("severity", "confidence", "grounded", "expected_retrieval"),
+    [
+        ("P1", 0.9, False, [False]),
+        ("P4", 0.4, False, [False]),
+        ("P4", 0.2, True, [False]),
+        ("P1", 0.2, False, [False, True]),
+    ],
+)
+async def test_analysis_finishes_without_github(
+    monkeypatch,
+    analysis,
+    processing,
+    severity,
+    confidence,
+    grounded,
+    expected_retrieval,
+):
+    async def analyze_severity(self, root_cause_hypothesis):
+        return SeveritySchema(
+            severity_level=severity,
+            severity_reasoning="Synthetic impact",
+            severity_confidence=0.9,
+        )
+
+    monkeypatch.setattr(SeverityAgent, "analyze_severity", analyze_severity)
+    root_cause = mock_root_cause(monkeypatch, confidence, grounded)
+    db, service, raw = processing
+
+    parsed, state = await service.process_incident(raw)
+
+    analysis.assert_not_called()
+    assert [
+        call.kwargs["broad_retrieval"] for call in root_cause.await_args_list
+    ] == expected_retrieval
+    parsed.id = 1
+    parsed.parsed_at = datetime.now(UTC)
+    response = IncidentResponseMapper.to_response(parsed, state)
+    assert response.root_cause_retry_count == len(expected_retrieval) - 1
+    assert response.severity_level == severity
+    assert response.github_issue_body == f"{severity} incident draft"
+    assert response.github_issue_url is None
+    assert response.github_issue_number is None
+    added = [call.args[0] for call in db.add.call_args_list]
+    assert type(added[0]) is ParsedIncident
+    assert all(type(item) is AgentFinding for item in added[1:])
+    assert [item.agent_name for item in added[1:]] == [
+        "root_cause",
+        "severity",
+        "remediation",
+    ]
+    assert added[-1].output["github_issue_body"] == response.github_issue_body
+    assert raw.status == "processed"
+    db.commit.assert_awaited_once()
+    db.rollback.assert_not_awaited()
+
+
+async def test_retrieval_error_keeps_category_and_cause(analysis, processing):
+    db, service, raw = processing
+    db_error = OperationalError(None, None, RuntimeError("Synthetic retrieval failure"))
+    db.execute.side_effect = db_error
+
+    with pytest.raises(RetrievalServiceError) as caught:
+        await service.process_incident(raw)
+
+    assert caught.value.code == "RETRIEVAL_ERROR"
+    assert caught.value.__cause__ is db_error
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
+    analysis.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        LLMInvocationError("Synthetic provider failure"),
+        GitHubMCPClientError("Synthetic tool failure"),
+    ],
+)
+async def test_typed_agent_error_reaches_caller(
+    monkeypatch, analysis, processing, failure
+):
+    async def fail(raw_payload):
+        raise failure
+
+    monkeypatch.setattr(LogAnalyzerAgent, "analyze_logs", staticmethod(fail))
+    db, service, raw = processing
+
+    with pytest.raises(type(failure)) as caught:
+        await service.process_incident(raw)
+
+    assert caught.value is failure
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
+    analysis.assert_not_called()
+
+
+async def test_unexpected_root_cause_error_names_the_node(
+    monkeypatch, analysis, processing
+):
+    root_cause = mock_root_cause(monkeypatch, 0.9)
+    failure = RuntimeError("Synthetic root-cause failure")
+    root_cause.side_effect = failure
+    db, service, raw = processing
+
+    with pytest.raises(NodeExecutionError, match="root_cause_node failed") as caught:
+        await service.process_incident(raw)
+
+    assert caught.value.__cause__ is failure
+    db.rollback.assert_awaited_once()
+    db.commit.assert_not_awaited()
+    analysis.assert_not_called()
+
+
+@pytest.mark.parametrize("rollback_fails", [False, True])
+async def test_commit_failure_rolls_back_without_github(
+    monkeypatch, analysis, processing, rollback_fails
+):
+    mock_root_cause(monkeypatch, 0.9)
+    db, service, raw = processing
+    failure = OperationalError(None, None, RuntimeError("Synthetic commit failure"))
+    db.commit.side_effect = failure
+    if rollback_fails:
+        db.rollback.side_effect = RuntimeError("Synthetic rollback failure")
+
+    with pytest.raises(DatabaseException) as caught:
+        await service.process_incident(raw)
+
+    assert caught.value.__cause__ is failure
+    calls = [call[0] for call in db.mock_calls]
+    assert calls[-4:] == ["flush", "refresh", "commit", "rollback"]
+    analysis.assert_not_called()
+
+
+async def test_detached_github_node_preserves_tool_error(analysis):
+    failure = GitHubMCPClientError("Synthetic tool failure")
+    analysis.side_effect = failure
+    state = cast(
+        IncidentState,
+        {
+            "severity_level": "P1",
+            "service_name": "checkout",
+            "error_type": "Timeout",
+            "github_issue_body": "Synthetic issue draft",
+        },
+    )
+
+    with pytest.raises(GitHubMCPClientError) as caught:
+        await GitHubActionNode(GitHubMCPClient())(state, {})
+
+    assert caught.value is failure
