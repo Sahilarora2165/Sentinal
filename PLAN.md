@@ -77,7 +77,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 00 — Preserve upstream attribution
 
-- [ ] **Task 00.** Restore the original MIT notice from [the source revision](https://github.com/arun-nivaas/Sentinel-incident-response/blob/ff8803964841a804d634ec7236626f8f989de5a5/LICENSE) in the portfolio branch. Add a short README provenance section separating the inherited workflow from subsequent work. Leave the original checkout's pending edits alone.
+- [x] **Task 00.** Restore the original MIT notice from [the source revision](https://github.com/arun-nivaas/Sentinel-incident-response/blob/ff8803964841a804d634ec7236626f8f989de5a5/LICENSE) in the portfolio branch. Add a short README provenance section separating the inherited workflow from subsequent work. Leave the original checkout's pending edits alone.
 - **Decision.** The portfolio snapshot lacks the upstream notice. Preserve the original text verbatim. A repository link alone omits the notice and a fresh license would lose the original attribution.
 - **Acceptance.** Compare the file byte for byte against `ff88039:LICENSE` in the source history. Verify the attribution link and ensure no unimplemented features or measurements are claimed. Only documentation changes in this task.
 
