@@ -23,6 +23,12 @@ Use separate versioned JSON files for development and test inputs, telemetry and
 
 Use an explicit cause vocabulary shared by both scorers, such as pool exhaustion, missing index, dependency failure, deployment regression or expected rejection. Keep multiple acceptable causes only when the evidence genuinely supports each. One prediction receives at most one credit. Do not derive ground truth from the model's own answer. The baseline emits free text. Map it to the same codes using blinded review, with the original text preserved. Do not change baseline prompts to expose labels.
 
+[Case contracts](../evaluation/case_contract.py) validate the manifest, alerts, telemetry and references independently. Each top-level record serializes a `schema_version`. The manifest binds each file's SHA-256 digest to an ordered list of case IDs and private family IDs. During authoring or scoring, `validate_split` checks inventory and supporting evidence across the already selected split. A supporting fact can reference the alert by case ID or a telemetry record by evidence ID. The alert schema rejects private fields, explicit grading annotations and canonical cause codes. Review free-text fixtures for semantic leakage before sealing them.
+
+[Run contracts](../evaluation/run_contract.py) capture predictions, attempts and separate reviews. A baseline hypothesis can retain its original text until blinded review assigns a cause code. A null tool-action list records an unavailable planner, while an empty list records a planner that requested no tools. Missing provider usage remains null, including individual missing counts. Prediction citations are checked against IDs actually exposed during the run.
+
+The [round-trip example](../evaluation/examples/) contains one synthetic illustration and a fabricated offline capture outside the scored corpus. Its alert, telemetry and reference files are separate, and the original eight extraction smoke examples remain in the LangSmith setup.
+
 ### Building the 100 scenarios
 
 | Split | Families × examples | Diagnosable | Insufficient | P1 / P2 / P3 / P4 |

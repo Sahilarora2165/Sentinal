@@ -1,0 +1,27 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-7f38d0",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "pool_exhaustion"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-a248",
+        "fact": "The checkout service had used all 20 connections while 18 callers were waiting."
+      }
+    ],
+    "contraindications": [
+      "Avoid scaling application replicas before checking database capacity."
+    ],
+    "next_step_rubric": "Check which checkout transactions are holding connections and how long they hold them."
+  }
+]

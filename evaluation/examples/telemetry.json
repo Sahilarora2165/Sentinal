@@ -1,0 +1,39 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-7f38d0",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-a248",
+        "timestamp": "2026-06-15T10:14:36Z",
+        "service": "example-checkout",
+        "environment": "synthetic",
+        "source": "example-service",
+        "level": "warning",
+        "message": "All 20 connections are checked out and 18 callers are waiting."
+      },
+      {
+        "kind": "request_sample",
+        "evidence_id": "ev-b149",
+        "timestamp": "2026-06-15T10:14:38Z",
+        "service": "example-checkout",
+        "environment": "synthetic",
+        "source": "example-gateway",
+        "is_error": true,
+        "latency_ms": null
+      },
+      {
+        "kind": "deployment",
+        "evidence_id": "ev-f781",
+        "timestamp": "2026-06-15T09:33:00Z",
+        "service": "example-catalog",
+        "environment": "synthetic",
+        "source": "example-deployer",
+        "deployment_version": "catalog-v12",
+        "state": "succeeded",
+        "summary": "Updated the catalog display."
+      }
+    ]
+  }
+]

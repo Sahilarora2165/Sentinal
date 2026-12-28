@@ -1,0 +1,12 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-7f38d0",
+    "incident_at": "2026-06-15T10:15:00Z",
+    "service": "example-checkout",
+    "environment": "synthetic",
+    "source": "example-monitor",
+    "sanitized_log": "Checkout is timing out while waiting for a database connection.",
+    "observed_impact": "Some shoppers cannot submit orders. Browsing is available."
+  }
+]

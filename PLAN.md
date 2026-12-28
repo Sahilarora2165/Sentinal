@@ -109,7 +109,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 05 — Define a case and scoring contract
 
-- [ ] **Task 05.** Under `evaluation/` define separately validated incident inputs, telemetry, expected answers and run records. Follow [the case contract](docs/EVALUATION.md). Keep the existing eight extraction examples as smoke tests outside the 100.
+- [x] **Task 05.** Under `evaluation/` define separately validated incident inputs, telemetry, expected answers and run records. Follow [the case contract](docs/EVALUATION.md). Keep the existing eight extraction examples as smoke tests outside the 100.
 - **Decision.** Curated cases with categorical labels and acceptable alternatives permit deterministic evaluation. Substring matching rewards keyword dumps. A second LLM judge adds quota cost and inconsistent labels. Reserve blinded review for semantic questions. See [evaluation design][eval].
 - **Acceptance.** Tests reject duplicate IDs, unsupported priorities, unknown tools, missing evidence references, an abstention with a claimed cause and an expected label embedded in model input. An example round-trip preserves nulls, UTC timestamps and version fields.
 
