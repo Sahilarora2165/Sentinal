@@ -4,16 +4,17 @@ from pathlib import Path
 
 import pytest
 
+from app.core.enums import ModelType
 from app.core.exception import (
     DatabaseException,
     GitHubMCPClientError,
     LLMInitializationError,
     PromptFetchError,
 )
-from app.core.prompt_registry import PromptRegistry
+from app.core.prompt_registry import create_langsmith_client
 from app.core.settings import Settings
 from app.database.database import get_engine
-from app.llm.llm_provider import LiteLLMCreator, ReasoningLLMCreator
+from app.llm.llm_factory import LLMFactory
 from app.mcp_client.github_mcp_client import GitHubMCPClient
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,11 +32,11 @@ def test_canonical_langsmith_key_and_legacy_alias(monkeypatch, tmp_path):
 
 def test_missing_credentials_fail_at_the_integration_boundary():
     with pytest.raises(LLMInitializationError, match="GOOGLE_API_KEY"):
-        LiteLLMCreator().create()
+        LLMFactory.create(ModelType.LITE)
     with pytest.raises(LLMInitializationError, match="GOOGLE_API_KEY"):
-        ReasoningLLMCreator().create()
+        LLMFactory.create(ModelType.REASONING)
     with pytest.raises(PromptFetchError, match="LANGSMITH_API_KEY"):
-        PromptRegistry().get_prompt("unused")
+        create_langsmith_client()
     with pytest.raises(DatabaseException, match="DATABASE_URL"):
         get_engine()
 

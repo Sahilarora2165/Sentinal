@@ -13,6 +13,7 @@ from app.core.exception.llm_exception import (
     EmbeddingServiceError,
     LLMInitializationError,
     LLMInvocationError,
+    LLMResponseValidationError,
     PromptFetchError,
 )
 from app.core.exception.repository_exception import (
@@ -30,6 +31,7 @@ __all__ = [
     "GitHubMCPClientError",
     "LLMInitializationError",
     "LLMInvocationError",
+    "LLMResponseValidationError",
     "NodeExecutionError",
     "NotFoundException",
     "PromptFetchError",

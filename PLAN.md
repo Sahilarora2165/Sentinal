@@ -95,7 +95,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 03 — Pin a free model and local prompt templates
 
-- [ ] **Task 03.** Adapt `app/llm/llm_provider.py`, `app/core/prompt_registry.py`, `app/prompt_library/prompts.py` and `script/push_prompt.py`. Build versioned templates locally from the current system and human messages. Route both roles through one configured Gemini ID and cache the client per process. Make LangSmith tracing and publishing opt-in.
+- [x] **Task 03.** Adapt `app/llm/llm_provider.py`, `app/core/prompt_registry.py`, `app/prompt_library/prompts.py` and `script/push_prompt.py`. Build versioned templates locally from the current system and human messages. Route both roles through one configured Gemini ID and cache the client per process. Make LangSmith tracing and publishing opt-in.
 - **Decision.** [Native structured output][schema] plus local Pydantic validation avoids a repair call for malformed prose. Local templates prevent an unpinned Hub change or a new per-request client from invalidating comparisons. Preserve the original four logical stages through task 10.
 - **Acceptance.** Both roles resolve to the specified ID. Tests render all four prompts including retrieved context and recurrence. No prompt pull, push or trace occurs by default. A bad response fails validation with a typed error. An explicitly enabled live check uses at most one synthetic request after verifying free access.
 

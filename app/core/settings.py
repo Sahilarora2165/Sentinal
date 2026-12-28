@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     # Google
     google_api_key: str = Field(default="", repr=False)
-    gemini_reasoning_model: str = Field(default=Constants.GEMINI_3_5)
+    gemini_model: str = Constants.GEMINI_3_1
 
     # Postgresql URL
     database_url: str = Field(default="", repr=False)

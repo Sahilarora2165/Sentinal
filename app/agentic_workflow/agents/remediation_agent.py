@@ -1,17 +1,21 @@
 from time import perf_counter
 from typing import Any, Literal, Optional
 
+from langchain_core.exceptions import OutputParserException
 from langsmith import traceable  # type:ignore
+from pydantic import ValidationError
 
 from app.core.constant import Constants
 from app.core.enums import ModelType
 from app.core.exception import (
     LLMInitializationError,
     LLMInvocationError,
+    LLMResponseValidationError,
     PromptFetchError,
 )
 from app.core.logger import logger
 from app.core.prompt_registry import PromptRegistry
+from app.core.settings import settings
 from app.llm.llm_factory import LLMFactory
 from app.schemas import RemediationSchema
 from app.utils.response_log import response_logger
@@ -24,7 +28,7 @@ class RemediationAgent:
             self.prompt = PromptRegistry()
         except Exception as e:
             raise LLMInitializationError(
-                message=f"Unable to initialize Remediation LLM: {Constants.GEMINI_3_1}",
+                message=f"Unable to initialize Remediation LLM: {settings.gemini_model}",
                 details=str(e),
             ) from e
 
@@ -50,12 +54,14 @@ class RemediationAgent:
             prompt_time = perf_counter() - prompt_fetch
         except Exception as e:
             raise PromptFetchError(
-                message="Failed to fetch log-analyzer prompt", details=str(e)
+                message="Failed to load remediation prompt", details=str(e)
             ) from e
 
         try:
             llm_start = perf_counter()
-            structured_llm: Any = self.llm.with_structured_output(RemediationSchema)  # type:ignore
+            structured_llm: Any = self.llm.with_structured_output(
+                RemediationSchema, method="json_schema"
+            )  # type:ignore
             chain = prompt | structured_llm
             response: RemediationSchema = await chain.ainvoke(
                 {
@@ -110,6 +116,10 @@ class RemediationAgent:
 
             return response
 
+        except (OutputParserException, ValidationError) as e:
+            raise LLMResponseValidationError(
+                message="Invalid structured response for remediation analysis"
+            ) from e
         except Exception as e:
             response_logger().log(
                 agent_name="RemediationAgent",
@@ -129,6 +139,6 @@ class RemediationAgent:
                 error=str(e),
             )
             raise LLMInvocationError(
-                message=f"Failed to invoke Remediation LLM: {Constants.GEMINI_3_1}",
+                message=f"Failed to invoke Remediation LLM: {settings.gemini_model}",
                 details=str(e),
             ) from e

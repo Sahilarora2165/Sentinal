@@ -1,37 +1,36 @@
+from functools import cache
+from threading import Lock
+
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import SecretStr
 
-from app.core.constant import Constants
 from app.core.exception import LLMInitializationError
 from app.core.settings import settings
 from app.llm.base_llm import BaseLLMCreator
 
+_client_lock = Lock()
 
-def _gemini_api_key() -> SecretStr:
+
+@cache
+def _gemini_client(
+    model: str, temperature: float, max_output_tokens: int
+) -> ChatGoogleGenerativeAI:
     if not settings.google_api_key.strip():
         raise LLMInitializationError(message="GOOGLE_API_KEY is required for Gemini")
-    return SecretStr(settings.google_api_key)
+
+    return ChatGoogleGenerativeAI(
+        model=model,
+        temperature=temperature,
+        max_output_tokens=max_output_tokens,
+        api_key=SecretStr(settings.google_api_key),
+        vertexai=False,
+    )
 
 
-class LiteLLMCreator(BaseLLMCreator):
+class GeminiLLMCreator(BaseLLMCreator):
     def create(
         self, temperature: float = 0, max_output_tokens: int = 1000
     ) -> ChatGoogleGenerativeAI:
-        return ChatGoogleGenerativeAI(
-            model=Constants.GEMINI_3_1,
-            temperature=temperature,
-            max_output_tokens=max_output_tokens,
-            api_key=_gemini_api_key(),
-        )
-
-
-class ReasoningLLMCreator(BaseLLMCreator):
-    def create(
-        self, temperature: float = 0, max_output_tokens: int = 1000
-    ) -> ChatGoogleGenerativeAI:
-        return ChatGoogleGenerativeAI(
-            model=settings.gemini_reasoning_model,
-            temperature=temperature,
-            max_output_tokens=max_output_tokens,
-            api_key=_gemini_api_key(),
-        )
+        # Serialize the first construction when requests start concurrently.
+        with _client_lock:
+            return _gemini_client(settings.gemini_model, temperature, max_output_tokens)

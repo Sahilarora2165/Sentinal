@@ -19,6 +19,11 @@ class LLMInvocationError(SentinelException):
         )
 
 
+class LLMResponseValidationError(SentinelException):
+    def __init__(self, message: str = "Invalid structured LLM response"):
+        super().__init__(message, code="LLM_RESPONSE_VALIDATION_ERROR", status_code=502)
+
+
 class EmbeddingServiceError(SentinelException):
     def __init__(
         self, message: str = "Embedding service error", details: str | None = None

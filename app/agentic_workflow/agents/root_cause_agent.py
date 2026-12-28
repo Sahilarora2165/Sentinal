@@ -1,7 +1,9 @@
 from time import perf_counter
 from typing import Any, Dict, Optional
 
+from langchain_core.exceptions import OutputParserException
 from langsmith import traceable  # type:ignore
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constant import Constants
@@ -10,6 +12,7 @@ from app.core.exception import (
     EmbeddingServiceError,
     LLMInitializationError,
     LLMInvocationError,
+    LLMResponseValidationError,
     PromptFetchError,
     RetrievalServiceError,
     SentinelException,
@@ -33,7 +36,7 @@ class RootCauseAgent:
             self.retrieval_service = RetrievalService(db)
         except Exception as e:
             raise LLMInitializationError(
-                message=f"Unable to initialize Root cause LLM: {settings.gemini_reasoning_model}",
+                message=f"Unable to initialize Root cause LLM: {settings.gemini_model}",
                 details=str(e),
             ) from e
 
@@ -99,7 +102,9 @@ class RootCauseAgent:
             ) from e
         try:
             llm_start = perf_counter()
-            structured_llm: Any = self.llm.with_structured_output(RootCauseSchema)  # type: ignore
+            structured_llm: Any = self.llm.with_structured_output(
+                RootCauseSchema, method="json_schema"
+            )  # type: ignore
             chain = prompt | structured_llm
 
             response: RootCauseSchema = await chain.ainvoke(
@@ -158,6 +163,10 @@ class RootCauseAgent:
                 "rag_grounded": grounded,
             }
 
+        except (OutputParserException, ValidationError) as e:
+            raise LLMResponseValidationError(
+                message="Invalid structured response for root-cause analysis"
+            ) from e
         except Exception as e:
             response_logger().log(
                 agent_name="RootCauseAgent",
@@ -171,6 +180,6 @@ class RootCauseAgent:
             )
             logger.error("LLM invocation failed for root cause analysis", exc_info=True)
             raise LLMInvocationError(
-                message=f"Failed to invoke Root cause LLM: {settings.gemini_reasoning_model}",
+                message=f"Failed to invoke Root cause LLM: {settings.gemini_model}",
                 details=str(e),
             ) from e

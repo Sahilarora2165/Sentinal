@@ -1,13 +1,16 @@
 from time import perf_counter
 from typing import Any, Optional
 
+from langchain_core.exceptions import OutputParserException
 from langsmith import traceable  # type: ignore
+from pydantic import ValidationError
 
 from app.core.constant import Constants
 from app.core.enums import ModelType
 from app.core.exception import (
     LLMInitializationError,
     LLMInvocationError,
+    LLMResponseValidationError,
     PromptFetchError,
 )
 from app.core.logger import logger
@@ -27,7 +30,7 @@ class SeverityAgent:
 
         except Exception as e:
             raise LLMInitializationError(
-                message=f"Unable to initialize Severity LLM: {settings.gemini_reasoning_model}",
+                message=f"Unable to initialize Severity LLM: {settings.gemini_model}",
                 details=str(e),
             ) from e
 
@@ -46,7 +49,6 @@ class SeverityAgent:
             prompt_fetch = perf_counter()
             prompt = self.prompt.get_prompt(Constants.SEVERITY_PROMPT)
             prompt_time = perf_counter() - prompt_fetch
-            structured_llm: Any = self.llm.with_structured_output(SeveritySchema)  # type: ignore
         except Exception as e:
             raise PromptFetchError(
                 message="Failed to fetch Severity prompt", details=str(e)
@@ -54,6 +56,9 @@ class SeverityAgent:
 
         try:
             llm_start = perf_counter()
+            structured_llm: Any = self.llm.with_structured_output(
+                SeveritySchema, method="json_schema"
+            )  # type: ignore
             chain = prompt | structured_llm
             response: SeveritySchema = await chain.ainvoke(
                 {
@@ -98,6 +103,10 @@ class SeverityAgent:
 
             return response
 
+        except (OutputParserException, ValidationError) as e:
+            raise LLMResponseValidationError(
+                message="Invalid structured response for severity analysis"
+            ) from e
         except Exception as e:
             response_logger().log(
                 agent_name="SeverityAgent",
@@ -112,6 +121,6 @@ class SeverityAgent:
                 error=str(e),
             )
             raise LLMInvocationError(
-                message=f"Failed to invoke Severity LLM: {settings.gemini_reasoning_model}",
+                message=f"Failed to invoke Severity LLM: {settings.gemini_model}",
                 details=str(e),
             ) from e

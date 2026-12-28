@@ -142,7 +142,7 @@ class TestLogAnalyzerHappyPath:
         await agent.analyze_logs(raw_payload="some raw log text")
 
         mock_llm_factory.with_structured_output.assert_called_once_with(
-            LogAnalysisSchema
+            LogAnalysisSchema, method="json_schema"
         )
 
     async def test_ainvoke_called_with_correct_payload(
