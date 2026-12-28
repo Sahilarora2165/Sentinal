@@ -14,7 +14,7 @@ Use separate versioned JSON files for development and test inputs, telemetry and
 
 | Record | Required content | Boundary |
 |---|---|---|
-| Manifest | Version, split, ordered opaque IDs, family membership and digests | Development reads its own manifest only |
+| Manifest | Version, split, ordered opaque IDs, family membership, counts for sealed test data and digests | Development reads its own manifest only |
 | Alert | ID, UTC incident time, environment, source, sanitized log and observable impact | No family names, labels, tool hints or expected diagnosis |
 | Telemetry | Timestamped service logs, request/error samples and deployment events | Accessible only through the bounded tools for that case |
 | Reference | Diagnosability, accepted cause codes, severity, acceptable tool sets, supporting facts, contraindications, next-step rubric | Scorer only, separate from fixtures served by MCP |
@@ -30,6 +30,8 @@ Use an explicit cause vocabulary shared by both scorers, such as pool exhaustion
 The [round-trip example](../evaluation/examples/) contains one synthetic illustration and a fabricated offline capture outside the scored corpus. Its alert, telemetry and reference files are separate, and the original eight extraction smoke examples remain in the LangSmith setup.
 
 The [development manifest](../evaluation/development/manifest.json) identifies the 60 synthetic development cases. Use the [development corpus review](../evaluation/development/REVIEW.md) for file boundaries, the development-only history seed, and label-review evidence.
+
+The [held-out manifest](../evaluation/test/manifest.json) seals the 40 public synthetic test cases. The [construction review](../evaluation/test/REVIEW.md) records the author review, overlap check, and access boundary.
 
 ### Building the 100 scenarios
 

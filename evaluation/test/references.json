@@ -1,0 +1,1175 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-62cd7770022a",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-62cd7770022a",
+        "fact": "Guides keep editing and use static map previews. Published routes remain accessible."
+      },
+      {
+        "evidence_id": "ev-4c4e85004523",
+        "fact": "The preview worker was waiting. No trace records the lock owner or whether the thumbnail task was running when it paused."
+      }
+    ],
+    "contraindications": [
+      "Change scheduler priorities based on timing correlation alone."
+    ],
+    "next_step_rubric": "Collect a lock-owner and scheduler trace covering a paused preview."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-bbbd75e52d11",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "replica_read_lag"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-bbbd75e52d11",
+        "fact": "Command cannot certify evacuation status at any assembly point. There is no working secondary live roll."
+      },
+      {
+        "evidence_id": "ev-f5da2373de01",
+        "fact": "Write primary confirms check-in at commit 40818. Status endpoint routes to replica r3 applying 40102. The exact check-in becomes visible when r3 reaches 40818 without another write."
+      }
+    ],
+    "contraindications": [
+      "Ask staff to recreate check-ins or overwrite the primary."
+    ],
+    "next_step_rubric": "Compare primary and read-replica commit positions before switching a small validated group to an approved fresh read path."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-5aea9fe5d1e4",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "priority_inversion"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-5aea9fe5d1e4",
+        "fact": "All command desks lost their only two-way dispatch channel; no local alternative is active."
+      },
+      {
+        "evidence_id": "ev-1896d5659924",
+        "fact": "Urgent channel thread waits for a lock held by a low-priority waveform export. The owner stays runnable while medium-priority encoders occupy the CPU. A scoped priority boost lets the owner release and the urgent request finish."
+      }
+    ],
+    "contraindications": [
+      "Raise priorities for all background jobs or terminate channel handlers."
+    ],
+    "next_step_rubric": "Trace lock ownership and scheduling on the affected worker before testing an approved priority-aware handoff."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-90f95ff7f067",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "consumer_offset_replay"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-90f95ff7f067",
+        "fact": "New departures across all hubs lack dispatch authorization. The safety hold leaves no alternate dispatch channel."
+      },
+      {
+        "evidence_id": "ev-201160cb9935",
+        "fact": "The same partition is delivering positions 38114–38123 with original command IDs already recorded as finalized. Publishers show one write per ID."
+      },
+      {
+        "evidence_id": "ev-67e6f7747956",
+        "fact": "Consumer replacement loaded the retired checkpoint at 38000. The last confirmation in the checkpoint store before replacement was 38448."
+      }
+    ],
+    "contraindications": [
+      "Bypass command deduplication or release unverified dispatch messages."
+    ],
+    "next_step_rubric": "Compare durable checkpoints before replaying anything. Restore the approved checkpoint under the existing safety hold."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e176a821d218",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "dns_negative_caching"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-e176a821d218",
+        "fact": "All south-region submissions are blocked. Staff in other regions can still submit forms."
+      },
+      {
+        "evidence_id": "ev-de91c22d0135",
+        "fact": "Affected recursion tier returns NXDOMAIN from a prior cached reply dated 10:11 UTC. Address probes confirm the south submission workers are ready."
+      },
+      {
+        "evidence_id": "ev-8df6070e0cc9",
+        "fact": "Authoritative records show an address published at 10:14 UTC. No south DNS view differs at the authoritative servers."
+      }
+    ],
+    "contraindications": [
+      "Recreate the submission service or remove unrelated entries."
+    ],
+    "next_step_rubric": "Check name resolution from affected clients against the record publication time and the resolver's negative response TTL."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-db98e6e66708",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-db98e6e66708",
+        "fact": "The visitor used the main catalogue without delay. No archival items or bookings were inaccessible."
+      },
+      {
+        "evidence_id": "ev-b39ee7998c72",
+        "fact": "The popup records lookup failure but stores neither the query characters nor the selected shelf key."
+      }
+    ],
+    "contraindications": [
+      "Bulk-edit shelf names in the absence of a reproducer."
+    ],
+    "next_step_rubric": "Capture the actual query bytes and the indexed alias if the error repeats."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f62db1b8ba11",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "dns_negative_caching"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-f62db1b8ba11",
+        "fact": "All districts lost their only public notice channel during an active advisory."
+      },
+      {
+        "evidence_id": "ev-1d93d424ac5b",
+        "fact": "Authoritative DNS returns the portal address. The shared recursive tier still returns NXDOMAIN from a stored negative response with 240 seconds remaining. Use of the authoritative address serves the current advisory."
+      }
+    ],
+    "contraindications": [
+      "Modify the application routing table or flush unrelated caches."
+    ],
+    "next_step_rubric": "Compare the answering resolver with authoritative DNS and expire the stale negative entry on the affected resolver only."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d0f6359d47b8",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "unicode_normalization_mismatch"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-d0f6359d47b8",
+        "fact": "Filings from those offices cannot be assigned. Offices with other layouts continue processing normally."
+      },
+      {
+        "evidence_id": "ev-170e35110056",
+        "fact": "For the same displayed key, the failing query includes U+006F U+0308. A probe using U+00F6 finds the expected filing."
+      },
+      {
+        "evidence_id": "ev-ffdb7fc6ab21",
+        "fact": "The assignment index uses binary key comparison and ingests labels normalized to NFC. The activity feed indexes independently."
+      }
+    ],
+    "contraindications": [
+      "Delete records with combining characters or equate all accent variants."
+    ],
+    "next_step_rubric": "Compare a failing and working key before adding consistent normalization to an affected staging path."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-02c338c10ff9",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "integer_overflow"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-02c338c10ff9",
+        "fact": "The northern hub cannot book freight above the affected weight range. Smaller loads and other hubs still book."
+      },
+      {
+        "evidence_id": "ev-b5e708d29796",
+        "fact": "Weight sum is 32780 kg at aggregation and -32756 kg after encoding. An otherwise equivalent 32000 kg manifest encodes and books."
+      },
+      {
+        "evidence_id": "ev-58b51019aa7d",
+        "fact": "The active northern codec schema stores aggregate kilograms in a signed 16-bit field. Gateway and aggregate service both record kilograms."
+      }
+    ],
+    "contraindications": [
+      "Discard the recorded sign to force booking."
+    ],
+    "next_step_rubric": "Compare numeric widths between the aggregation and serialization stages; verify a checked boundary conversion offline first."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b4a070c78bba",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "empty_window_skip"
+    ],
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b4a070c78bba",
+        "fact": "Council summary scheduler recorded skip on its hourly publication. The schedule publishes only when a reviewed resolution exists. The signed review counter is zero for this complete window. No digest was due and earlier published decisions are available."
+      }
+    ],
+    "contraindications": [
+      "Send an empty digest or change the publication rule."
+    ],
+    "next_step_rubric": "Leave publication alone and continue normal scheduling."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-8f1313fb3fb8",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "redirect_loop"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-8f1313fb3fb8",
+        "fact": "Attendees can open the same deck through the conference materials list. The issue affects one legacy bookmark route."
+      },
+      {
+        "evidence_id": "ev-120ce470c558",
+        "fact": "Trace alternates /deck?id=201 then /deck/201 and back, repeating the same two Location values without a terminal response."
+      }
+    ],
+    "contraindications": [
+      "Remove the presentations service or delete existing bookmarks."
+    ],
+    "next_step_rubric": "Inspect the full redirect chain before correcting the legacy alias and verify the deck route still works."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b8c215f53b3a",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b8c215f53b3a",
+        "fact": "The inspector used the signed receipt and the validation gate remained open. The permit subsequently appeared."
+      },
+      {
+        "evidence_id": "ev-f7025f5d825e",
+        "fact": "Write and search both returned success; the search audit lacks replica identity, query filters and replay progress."
+      }
+    ],
+    "contraindications": [
+      "Treat the delay as proof the permit was lost."
+    ],
+    "next_step_rubric": "Compare the writer commit receipt with the exact read node and its apply position if it recurs."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-817c671efd84",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "clock_skew"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ],
+      [
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-817c671efd84",
+        "fact": "Remote hearing participants assigned to the west cluster cannot enter. East-cluster hearings and in-person attendance continue."
+      },
+      {
+        "evidence_id": "ev-50bc87ec2032",
+        "fact": "West hosts deny still-current passes as past their end time. Time probe measures west 94 seconds ahead of east and the venue time source."
+      },
+      {
+        "evidence_id": "ev-0e7426a5eb07",
+        "fact": "Canary check for the west image records wall time 94 seconds ahead of authoritative UTC. The passes it denied were 30 seconds short of expiry at measured UTC."
+      }
+    ],
+    "contraindications": [
+      "Extend the accepted lifetime of every lobby pass."
+    ],
+    "next_step_rubric": "Compare the west host clocks with the venue time source before replacing the affected instances."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b074e1842e12",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b074e1842e12",
+        "fact": "No course submissions or grading changed; one learner dismissed the second card."
+      },
+      {
+        "evidence_id": "ev-385b87b23727",
+        "fact": "The timeline reports identical display text on two cards, but provenance capture did not include either event ID or reader position."
+      }
+    ],
+    "contraindications": [
+      "Reset the stream position or remove existing cards in bulk."
+    ],
+    "next_step_rubric": "Capture both event IDs and their consumer positions before inferring whether a replay occurred."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3e11a3b120be",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "dns_negative_caching"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-3e11a3b120be",
+        "fact": "Visitors can scan a permanent alternate link to play the same tour. Loan devices near one kiosk are affected."
+      },
+      {
+        "evidence_id": "ev-7fabea87c36e",
+        "fact": "The kiosk resolver returns a stored 90-second negative response; it cached the host as absent during setup. Direct authoritative lookup now yields the new address."
+      }
+    ],
+    "contraindications": [
+      "Reset every loan device or reissue the guide links site-wide."
+    ],
+    "next_step_rubric": "Check the kiosk resolvers against authoritative records and verify when the negative answers expire."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3424636925a4",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "integer_overflow"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-3424636925a4",
+        "fact": "The statewide supply distribution system cannot authorize any release and the manual authorizer is unavailable."
+      },
+      {
+        "evidence_id": "ev-8fda20d72ba6",
+        "fact": "The allocation accumulator is signed 32-bit. It adds 117 to 2147483600 and stores -2147483579, although the underlying counts and request units are positive."
+      }
+    ],
+    "contraindications": [
+      "Clamp negative balances to zero or submit replacement authorizations."
+    ],
+    "next_step_rubric": "Reproduce the aggregate at the numeric boundary using a wider checked accumulator and validate against the ledger before changing production."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b152e4dfe0df",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "unicode_normalization_mismatch"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b152e4dfe0df",
+        "fact": "Verification has stopped in all districts. Temporary attestations cannot be issued while the office lookup fails."
+      },
+      {
+        "evidence_id": "ev-f436b6641ebd",
+        "fact": "The only required office key contains U+00E9 in the registry. The verifier sends U+0065 U+0301 in the same place. Binary lookup misses; normalizing that key to NFC resolves it in a read-only probe."
+      }
+    ],
+    "contraindications": [
+      "Drop accents from every registry key or change attesting office IDs."
+    ],
+    "next_step_rubric": "Compare stored and submitted keys by code point, then test canonical normalization with the existing audit rules."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-285fe479e7b6",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "clock_skew"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-285fe479e7b6",
+        "fact": "The hall uses manual check-in during the affected window. Entry works normally at the other halls."
+      },
+      {
+        "evidence_id": "ev-220016d71f70",
+        "fact": "The UI opens at its configured 09:00 boundary. At the same moment the kiosk reports 09:00 UTC and the building time controller reports 08:55 UTC. Both surfaces use UTC."
+      }
+    ],
+    "contraindications": [
+      "Change the hall's scheduling rules based on the display alone."
+    ],
+    "next_step_rubric": "Verify the kiosk clock offset and test the display boundary after a supervised resync."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b76cd817546a",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "consumer_offset_replay"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b76cd817546a",
+        "fact": "Seven operators can dismiss the repeated reminders and find the correct status in the daily list."
+      },
+      {
+        "evidence_id": "ev-8174857c45ba",
+        "fact": "Reader startup moved partition 2 from durable checkpoint 6793 back to 6400. Each repeated reminder carries an old offset and original event ID; no new reminders use those IDs."
+      }
+    ],
+    "contraindications": [
+      "Delete old reminder records to suppress redisplay."
+    ],
+    "next_step_rubric": "Correct the restart checkpoint under a dry-run and confirm the existing duplicate guard works."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ddbc6607515b",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-ddbc6607515b",
+        "fact": "The supervisor saw one warning; no route was held and all driver assignments were delivered."
+      }
+    ],
+    "contraindications": [
+      "Change system clocks or approval rules on the basis of one rejection."
+    ],
+    "next_step_rubric": "Capture the rejected approval window and a synchronized wall-clock reading if the warning returns."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f5df64ca7a00",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "priority_inversion"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-f5df64ca7a00",
+        "fact": "The sessions can use a plain transcript preview or wait. Live caption delivery is normal."
+      },
+      {
+        "evidence_id": "ev-c3a599ab6c44",
+        "fact": "The preview thread waits on a lock held by a low-priority index writer. Medium-priority converters keep the writer runnable but unscheduled. Pausing one converter lets the writer finish and the preview resume."
+      }
+    ],
+    "contraindications": [
+      "Stop all exports or assume total CPU saturation."
+    ],
+    "next_step_rubric": "Compare the waiting preview with lock owner scheduling and test shorter ownership in a controlled session."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-feaf6618068f",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "integer_overflow"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-feaf6618068f",
+        "fact": "The legacy display is wrong for three greenhouse zones; the raw readings and printed daily summary remain available."
+      },
+      {
+        "evidence_id": "ev-a923efb5796d",
+        "fact": "The legacy unsigned 16-bit chart counter moves from 65525 to 21 after adding 32. Raw readings match the physical display."
+      }
+    ],
+    "contraindications": [
+      "Recalibrate sensor hardware using the derived chart."
+    ],
+    "next_step_rubric": "Test rollups at the counter boundary and compare results with the unchanged raw samples."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-beff6cbd8608",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "redirect_loop"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-beff6cbd8608",
+        "fact": "The east portal's rescheduling workflow is blocked. West venue bookings still complete."
+      },
+      {
+        "evidence_id": "ev-aa31996c5cd7",
+        "fact": "Browser transcript alternates booking and reserve URLs. Edge emits one 302 response and the origin emits the next 302 in each pair."
+      },
+      {
+        "evidence_id": "ev-418d740e1947",
+        "fact": "East map sends booking to reserve; the live origin compatibility map sends reserve to booking for east venue slugs."
+      }
+    ],
+    "contraindications": [
+      "Remove all redirect rules for unrelated venues."
+    ],
+    "next_step_rubric": "Verify the competing URL rules and test corrective behavior against a single east venue."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b3956cd5c7e0",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "path_mtu_mismatch"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b3956cd5c7e0",
+        "fact": "In that classroom, students can download a compressed image or use the printed handout. Standard-size previews and other classrooms work."
+      },
+      {
+        "evidence_id": "ev-9a13dba65e54",
+        "fact": "Path trace has a 1280-byte ceiling on the satellite hop. Preview sender uses 1380-byte packets that are dropped; the same stream completes at 1200 bytes."
+      }
+    ],
+    "contraindications": [
+      "Disable preview caching or restart all classroom gateways."
+    ],
+    "next_step_rubric": "Confirm the packet-size boundary on the classroom path before trying smaller preview packets there."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7da67b7f69bb",
+    "rubric_version": "v1",
+    "severity": "P3",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "unicode_normalization_mismatch"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-7da67b7f69bb",
+        "fact": "Curators can use accession numbers. The collection files and public browse path are available."
+      },
+      {
+        "evidence_id": "ev-034df95c7019",
+        "fact": "The transcript query contains U+006E U+0303 and the alias index stores U+00F1. The normalized query returns the same accession as the manual lookup."
+      }
+    ],
+    "contraindications": [
+      "Replace archived transcripts or remove diacritics from all names."
+    ],
+    "next_step_rubric": "Compare the identifier encodings before testing a normalized lookup for collection aliases."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-1448973deb52",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "replica_read_lag"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-1448973deb52",
+        "fact": "County caseworkers cannot advance affected claims while the portal still shows the earlier decision. Other counties complete claims."
+      },
+      {
+        "evidence_id": "ev-15cccef10bdb",
+        "fact": "Caller write receipt records commit 31005. County panel reads r8 at replay position 30991. The decision appears when r8 applies through 31005."
+      }
+    ],
+    "contraindications": [
+      "Re-enter approved decisions or promote an unchecked replica."
+    ],
+    "next_step_rubric": "Check the routed read node and bound its apply lag before piloting stronger read consistency for this workflow."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ea3f4e3ab687",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-ea3f4e3ab687",
+        "fact": "Only a demonstration viewer saw the bounce. The session and exercises continued normally."
+      }
+    ],
+    "contraindications": [
+      "Change identity routing on the basis of a single recovered bounce."
+    ],
+    "next_step_rubric": "Capture a same-session redirect trace if it recurs."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-08ad64d05466",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "priority_inversion"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-08ad64d05466",
+        "fact": "The affected bays cannot clear regulated cargo. Bays on another supervisor continue operating."
+      },
+      {
+        "evidence_id": "ev-d193c6046445",
+        "fact": "Urgent release thread waits for a lock held by the low-priority archive task. Runnable medium-tier manifest workers consume nearly every slot before the archive task gets a turn."
+      },
+      {
+        "evidence_id": "ev-09698efc969f",
+        "fact": "The active supervisor profile runs strict priorities on this worker pool and disables priority inheritance on the shared lock."
+      }
+    ],
+    "contraindications": [
+      "Disable the required release check or restart all supervisors at once."
+    ],
+    "next_step_rubric": "Verify the deployed queue policy under a reproducer and test an approved lock handoff on one supervisor."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f705e92a427b",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "redirect_loop"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-f705e92a427b",
+        "fact": "Dispatch centers cannot look up bed assignments anywhere and have no working alternate portal."
+      },
+      {
+        "evidence_id": "ev-aa3569352a17",
+        "fact": "Edge trace alternates /dispatch and /dispatch/ with HTTP 308 on both responses. The two responses repeat with the same request identifier and no final page."
+      }
+    ],
+    "contraindications": [
+      "Disable sitewide HTTPS checks or point browsers to an unverified origin."
+    ],
+    "next_step_rubric": "Capture the alternating Location headers and test a single consistent canonical URL on a canary path."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-dd1fd922f5ac",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-dd1fd922f5ac",
+        "fact": "The next sample completed and no production work or course session was delayed."
+      },
+      {
+        "evidence_id": "ev-f4241a867659",
+        "fact": "Lab receiver logged a read timeout. The trace lacks sender packet sizes, path messages and peer timing."
+      }
+    ],
+    "contraindications": [
+      "Adjust the shared tunnel from a single undiagnosed sandbox event."
+    ],
+    "next_step_rubric": "Keep a route trace and record packet sizes if another demonstration transfer stalls."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d69593e87e89",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-d69593e87e89",
+        "fact": "All affected regions lack their only evacuation notice channel while the incident is active."
+      },
+      {
+        "evidence_id": "ev-0edb880b0cac",
+        "fact": "Scheduler received a trigger but produced no artifact. The central intent count and publisher-stage trace are unavailable."
+      }
+    ],
+    "contraindications": [
+      "Dismiss the outage as a normal empty window or send an unapproved order."
+    ],
+    "next_step_rubric": "Confirm ingress and publisher shutdown status against the control tally and trace one broadcast through the scheduler."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-73086bde6022",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "empty_window_skip"
+    ],
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-73086bde6022",
+        "fact": "The volunteer rehearsal produced no closing receipt. The receipt system closes only windows with a settled deposit, and the completed rehearsal ledger lists no deposits. A settled control produced its receipt. The rehearsal was deposit-free. Live receipt flow and historical receipts are accessible."
+      }
+    ],
+    "contraindications": [
+      "Force a receipt or create a deposit to satisfy the check."
+    ],
+    "next_step_rubric": "Record the informational skip and continue routine processing."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-adfb7d15076f",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "replica_read_lag"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "get_service_metrics"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-adfb7d15076f",
+        "fact": "That broker cohort cannot submit final declarations. The majority cohort routes separately and can complete the workflow."
+      },
+      {
+        "evidence_id": "ev-7bc28b632d8d",
+        "fact": "A receipt is visible at writer commit 9973. The cohort reads from r5, which applied only through 9960 during the alert window and crossed 9973 two minutes before the incident timestamp. The audit entry has no response status."
+      },
+      {
+        "evidence_id": "ev-a07959f1f932",
+        "fact": "Probe 2 at 2026-09-09T15:55:00Z succeeded in 92 ms."
+      },
+      {
+        "evidence_id": "ev-3fcf0ade91a8",
+        "fact": "Probe 3 at 2026-09-09T15:56:00Z succeeded in 87 ms."
+      },
+      {
+        "evidence_id": "ev-6bb07f13302e",
+        "fact": "Probe 4 at 2026-09-09T16:01:00Z failed in 86 ms."
+      },
+      {
+        "evidence_id": "ev-64cb2cfeed3e",
+        "fact": "Probe 5 at 2026-09-09T16:02:00Z failed in 89 ms."
+      },
+      {
+        "evidence_id": "ev-2fbfda6a6b14",
+        "fact": "Probe 6 at 2026-09-09T16:04:00Z succeeded in 88 ms."
+      }
+    ],
+    "contraindications": [
+      "Ask brokers to upload duplicate documents or disable receipt verification."
+    ],
+    "next_step_rubric": "Compare receipt visibility with replica progress and the request error window, then verify a controlled primary read."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b8fb86d6d716",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "clock_skew"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b8fb86d6d716",
+        "fact": "Field dispatch cannot issue or verify permits in any region and has no alternate channel."
+      },
+      {
+        "evidence_id": "ev-b08bf51d0954",
+        "fact": "Verifier wall clock reads 11:47:14 UTC while two independent time sources agree on 11:49:36 UTC. Denied permit has a valid signature and starts at 11:48:52 UTC."
+      }
+    ],
+    "contraindications": [
+      "Widen the verification validity window for all permits."
+    ],
+    "next_step_rubric": "Compare verifier clocks to approved time sources and restore synchronization on healthy nodes first."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d50474363ba1",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "consumer_offset_replay"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-d50474363ba1",
+        "fact": "Customers at those partners cannot spend vouchers. Other partners and balance reads continue."
+      },
+      {
+        "evidence_id": "ev-b0bf5b45cd79",
+        "fact": "Partition 6 re-delivers old events after a consumer restart. Previous committed position is 90104, while the restarted consumer sought to 89000 from its fallback snapshot; the producer confirms no repeat sends."
+      }
+    ],
+    "contraindications": [
+      "Replay all partner voucher history or remove the audit guard."
+    ],
+    "next_step_rubric": "Compare durable and active consumer positions, then verify a dry-run from the last reconciled checkpoint."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f4a8f4de59a6",
+    "rubric_version": "v1",
+    "severity": "P1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "path_mtu_mismatch"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-f4a8f4de59a6",
+        "fact": "Emergency departments in all regions cannot send images for on-call review, and the backup image route is unavailable."
+      },
+      {
+        "evidence_id": "ev-db5515b2cfd5",
+        "fact": "Tunnel trace reports 1420 bytes maximum after encapsulation. Sender emits 1500-byte packets and repeatedly retransmits them. A 1360-byte control transfer completes over the same path."
+      }
+    ],
+    "contraindications": [
+      "Retry complete transfers indefinitely or lower every network interface setting."
+    ],
+    "next_step_rubric": "Verify the end-to-end packet-size ceiling, then test a corrected tunnel configuration on one route."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-74cfdae06d95",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-74cfdae06d95",
+        "fact": "No reservations were delayed. Staff opened the same plan from the building directory."
+      },
+      {
+        "evidence_id": "ev-7e30f4e03535",
+        "fact": "Laptop reports NAME_NOT_RESOLVED. No record of which recursive resolver answered or whether the authoritative name existed at that time."
+      }
+    ],
+    "contraindications": [
+      "Declare the name record missing without checking the authority."
+    ],
+    "next_step_rubric": "Collect authoritative and client-resolver answers on the next failure."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-37a65b9ce7ab",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "empty_window_skip"
+    ],
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-37a65b9ce7ab",
+        "fact": "The daily research export produced no object. The complete sampling window has zero sample rows, and the contract requires at least one sample before writing. A control window with samples exported. Researchers expected no output from the idle greenhouse on this date. Sample exports elsewhere arrived."
+      }
+    ],
+    "contraindications": [
+      "Backfill nonexistent readings or force an empty artifact."
+    ],
+    "next_step_rubric": "Use the existing empty-window indicator and wait for the next sampling window."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2acc11493b89",
+    "rubric_version": "v1",
+    "severity": "P4",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-2acc11493b89",
+        "fact": "Only the training display was affected. No operational totals or sales changed."
+      }
+    ],
+    "contraindications": [
+      "Change production numeric types based on the training UI alone."
+    ],
+    "next_step_rubric": "Capture the stored and displayed values and their types before reproducing the display anomaly."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b62ba59a2abd",
+    "rubric_version": "v1",
+    "severity": "P2",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "path_mtu_mismatch"
+    ],
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-b62ba59a2abd",
+        "fact": "The coastal analysis team lacks telemetry from 18 stations this shift. Inland feeds and coastal manual summaries are available."
+      },
+      {
+        "evidence_id": "ev-c63a200764f8",
+        "fact": "Coastal route probe delivers packets up to 1400 bytes; a 1450-byte probe with fragmentation disabled disappears. Inland probes of both sizes arrive."
+      },
+      {
+        "evidence_id": "ev-9f0bba06d617",
+        "fact": "Current relay restore forces no-fragment sends at 1450 bytes for archive chunks. Coastal traffic uses the backup encapsulated path."
+      }
+    ],
+    "contraindications": [
+      "Increase the upload deadline without checking where packets disappear."
+    ],
+    "next_step_rubric": "Check the link cap against the effective send size, then exercise a bounded packet-size probe."
+  }
+]

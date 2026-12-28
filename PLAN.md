@@ -121,7 +121,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 07 — Freeze 40 independent test cases
 
-- [ ] **Task 07.** Author ten additional families following the same rubric. Check overlap against the 60 development cases and the seed corpus before sealing. Store inputs and labels separately from development and publish a versioned manifest with counts and file digests.
+- [x] **Task 07.** Author ten additional families following the same rubric. Check overlap against the 60 development cases and the seed corpus before sealing. Store inputs and labels separately from development and publish a versioned manifest with counts and file digests.
 - **Decision.** A sealed, family-separated test set catches template memorization. A random row split can put siblings on both sides. A fixed small split avoids the cost of repeated live cross-validation. See [group separation][split].
 - **Acceptance.** At construction time validate 40 cases, 30 diagnosable and ten insufficient, ten per severity and zero family or near-copy overlap. After sealing, a development run succeeds with all test paths inaccessible. Ordinary CI never decodes them. Document whether the cases are public, synthetic and author-reviewed.
 

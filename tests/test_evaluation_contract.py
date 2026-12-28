@@ -39,6 +39,35 @@ def example():
     return manifest, alerts, telemetry, references
 
 
+def test_counted_manifest_matches_inventory_and_references(example):
+    manifest, alerts, telemetry, references = example
+    counts = {
+        "cases": 1,
+        "families": 1,
+        "diagnosable": 1,
+        "insufficient": 0,
+        "severity": {"P1": 0, "P2": 1, "P3": 0, "P4": 0},
+    }
+    data = manifest.model_dump() | {"counts": counts}
+    counted = SplitManifest.model_validate(data)
+    validate_split(counted, alerts, telemetry, references)
+
+    with pytest.raises(ValidationError, match="counts differ from case inventory"):
+        SplitManifest.model_validate(data | {"counts": counts | {"families": 2}})
+
+    mismatched = SplitManifest.model_validate(
+        data | {"counts": counts | {"diagnosable": 0, "insufficient": 1}}
+    )
+    with pytest.raises(ValueError, match="counts differ from references"):
+        validate_split(mismatched, alerts, telemetry, references)
+
+    mismatched = SplitManifest.model_validate(
+        data | {"counts": counts | {"severity": {"P1": 1, "P2": 0, "P3": 0, "P4": 0}}}
+    )
+    with pytest.raises(ValueError, match="counts differ from references"):
+        validate_split(mismatched, alerts, telemetry, references)
+
+
 def test_duplicate_manifest_case_ids_are_rejected(example):
     manifest, _, _, _ = example
     data = manifest.model_dump()

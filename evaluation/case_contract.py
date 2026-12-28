@@ -1,6 +1,7 @@
 """Versioned records for synthetic evaluation cases and their scoring references."""
 
 import re
+from collections import Counter
 from collections.abc import Hashable, Iterable, Sequence
 from datetime import UTC
 from enum import StrEnum
@@ -25,6 +26,7 @@ UTCDateTime = Annotated[
     AwareDatetime, AfterValidator(lambda value: value.astimezone(UTC))
 ]
 NonnegativeFloat = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
+NonnegativeInt = Annotated[int, Field(strict=True, ge=0)]
 Split = Literal["development", "test"]
 Severity = Literal["P1", "P2", "P3", "P4"]
 ToolName = Literal["search_logs", "get_service_metrics", "list_deployments"]
@@ -47,6 +49,16 @@ class CauseCode(StrEnum):
     STORAGE_EXHAUSTION = "storage_exhaustion"
     RESOURCE_LEAK = "resource_leak"
     DATABASE_DEADLOCK = "database_deadlock"
+    CLOCK_SKEW = "clock_skew"
+    PATH_MTU_MISMATCH = "path_mtu_mismatch"
+    DNS_NEGATIVE_CACHING = "dns_negative_caching"
+    CONSUMER_OFFSET_REPLAY = "consumer_offset_replay"
+    INTEGER_OVERFLOW = "integer_overflow"
+    REPLICA_READ_LAG = "replica_read_lag"
+    REDIRECT_LOOP = "redirect_loop"
+    UNICODE_NORMALIZATION_MISMATCH = "unicode_normalization_mismatch"
+    EMPTY_WINDOW_SKIP = "empty_window_skip"
+    PRIORITY_INVERSION = "priority_inversion"
 
 
 _LABEL_ANNOTATION = re.compile(
@@ -97,15 +109,31 @@ class SplitDigests(ContractModel):
     references: Digest
 
 
+class SplitCounts(ContractModel):
+    cases: NonnegativeInt
+    families: NonnegativeInt
+    diagnosable: NonnegativeInt
+    insufficient: NonnegativeInt
+    severity: Annotated[dict[Severity, NonnegativeInt], Field(min_length=4)]
+
+
 class SplitManifest(VersionedRecord):
     dataset_version: Text
     split: Split
     cases: Annotated[tuple[ManifestCase, ...], Field(min_length=1)]
     digests: SplitDigests
+    counts: SplitCounts | None = None
 
     @model_validator(mode="after")
-    def unique_case_ids(self) -> "SplitManifest":
+    def coherent_inventory(self) -> "SplitManifest":
         require_unique((case.case_id for case in self.cases), "manifest case ID")
+        if (counts := self.counts) and (
+            counts.cases != len(self.cases)
+            or counts.families != len({case.family_id for case in self.cases})
+            or counts.diagnosable + counts.insufficient != counts.cases
+            or sum(counts.severity.values()) != counts.cases
+        ):
+            raise ValueError("Manifest counts differ from case inventory")
         return self
 
 
@@ -234,6 +262,11 @@ def validate_split(
     _index(alerts, expected_ids, "alert")
     telemetry_by_id = _index(telemetry, expected_ids, "telemetry")
     reference_by_id = _index(references, expected_ids, "reference")
+    if counts := manifest.counts:
+        diagnosable = sum(reference.diagnosable for reference in references)
+        severity = Counter(reference.severity for reference in references)
+        if counts.diagnosable != diagnosable or Counter(counts.severity) != severity:
+            raise ValueError("Manifest counts differ from references")
 
     for case in manifest.cases:
         case_id = case.case_id
