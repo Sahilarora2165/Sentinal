@@ -37,7 +37,7 @@ class RetrievalService:
             return relevant
 
         except Exception as e:
-            logger.error(f"Retrieval failed: {e}")
+            logger.error("Postmortem retrieval failed")
             raise RetrievalServiceError(
                 message="Failed to retrieve similar postmortems", details=str(e)
             ) from e

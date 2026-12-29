@@ -147,7 +147,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 11 — Protect the API and redact incident data
 
-- [ ] **Task 11.** Add FastAPI header-key dependencies for submitter and reviewer roles to `app/api/v1/incident_router.py`. Require distinct server-configured secrets, deny missing or wrong roles and bind the demo locally. Limit streamed request bodies to 64 KiB, validate nonblank payloads and bounded source names, disable wildcard credentialed CORS and apply a modest single-process per-key rate limit. Scrub credential patterns and personal identifiers before storage and inference.
+- [x] **Task 11.** Add FastAPI header-key dependencies for submitter and reviewer roles to `app/api/v1/incident_router.py`. Require distinct server-configured secrets, deny missing or wrong roles and bind the demo locally. Limit streamed request bodies to 64 KiB, validate nonblank payloads and bounded source names, disable wildcard credentialed CORS and apply a modest single-process per-key rate limit. Scrub credential patterns and personal identifiers before storage and inference.
 - **Decision.** Two [header keys][auth] suit a single-team demo. A shared key cannot enforce reviewer separation. Full OAuth adds identity infrastructure. Do not claim user-level audit identity. Avoid trusting a client-provided source string. Use [REST guidance][rest] and [log minimization][logging].
 - **Acceptance.** Test missing and invalid keys, wrong role, valid calls, blank and oversized chunked bodies, 429 and successful cooldown. Canary credentials and emails are absent from stored input, model requests, errors and logs. Health checks reveal no secrets. Document that broader exposure requires TLS and stronger identity controls.
 

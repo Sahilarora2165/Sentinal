@@ -14,6 +14,10 @@ class Settings(BaseSettings):
         env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
     )
 
+    # Incident API
+    sentinel_submitter_key: str = Field(default="", repr=False)
+    sentinel_reviewer_key: str = Field(default="", repr=False)
+
     # Google
     google_api_key: str = Field(default="", repr=False)
     gemini_model: str = Constants.GEMINI_3_1

@@ -33,6 +33,7 @@ from app.core.exception import (
     LLMQuotaError,
     LLMResponseValidationError,
 )
+from app.core.redaction import redact_text
 from app.core.settings import settings
 from app.llm.llm_provider import GeminiModel
 from app.llm.quota import GeminiQuota, QuotaLedgerBusy, QuotaLimits, quota_day
@@ -200,6 +201,12 @@ class GeminiInvoker:
         job = self._job.get() or self._new_job(None, MAX_JOB_ATTEMPTS)
         schema_json = schema.model_json_schema()
         serialized_schema = _json(schema_json)
+        inputs = {
+            name: redact_text(value) if isinstance(value, str) else value
+            for name, value in inputs.items()
+        }
+        if history_blocks:
+            history_blocks = [redact_text(block) for block in history_blocks]
         system, human = (
             str(message.text) for message in template.format_messages(**inputs)
         )

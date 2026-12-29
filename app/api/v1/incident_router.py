@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.incident_security import authorize_processing, read_incident
 from app.core.constant import Constants
 from app.database.database import get_db
 from app.interface.incident_interface import IIncidentInterface
@@ -29,15 +30,29 @@ def get_incident_process_service(
     return IncidentProcessService(repository, db)
 
 
-@router.post("/incident", response_model=IncidentResponse)
+@router.post(
+    "/incident",
+    response_model=IncidentResponse,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": IncidentCreate.model_json_schema()}
+            },
+        }
+    },
+)
 async def create_raw_incident(
-    incident: IncidentCreate, service: IncidentService = Depends(get_incident_service)
+    incident: IncidentCreate = Depends(read_incident),
+    service: IncidentService = Depends(get_incident_service),
 ):
     return await service.create_or_get_existing(incident)
 
 
 @router.post(
-    "/incident/{incident_id}/process", response_model=ProcessedIncidentResponse
+    "/incident/{incident_id}/process",
+    response_model=ProcessedIncidentResponse,
+    dependencies=[Depends(authorize_processing)],
 )
 async def process_raw_incident(
     incident_id: int,

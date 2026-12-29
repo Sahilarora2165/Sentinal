@@ -21,7 +21,9 @@ def get_engine():
     if not db_url.startswith("postgresql+asyncpg://"):
         db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
-    return create_async_engine(db_url, connect_args={"ssl": False})
+    return create_async_engine(
+        db_url, connect_args={"ssl": False}, hide_parameters=True
+    )
 
 
 @cache

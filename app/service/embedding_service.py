@@ -15,7 +15,7 @@ class EmbeddingService:
             t1 = time.time()
             logger.info(f"Embedding model ready in {t1 - t0:.3f}s")
         except Exception as e:
-            logger.error(f"Failed to initialize embedding model: {e}")
+            logger.error("Failed to initialize embedding model")
             raise EmbeddingServiceError("Could not initialize embedding service") from e
 
     def embed_text(self, text: str) -> list[float]:
@@ -28,7 +28,7 @@ class EmbeddingService:
             logger.debug(f"Embedded text ({len(text)} chars) in {t1 - t0:.3f}s")
             return embedding
         except Exception as e:
-            logger.error(f"Embedding failed for text of length {len(text)}: {e}")
+            logger.error("Embedding failed for text of length %s", len(text))
             raise EmbeddingServiceError("Failed to generate embedding") from e
 
 

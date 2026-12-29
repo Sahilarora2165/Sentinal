@@ -15,6 +15,7 @@ from app.core.exception import (
     NotFoundException,
 )
 from app.core.logger import logger
+from app.core.redaction import redact_text
 from app.interface.incident_process_interface import IIncidentProcessInterface
 from app.llm.invocation import JOB_DEADLINE, get_gemini_invoker
 from app.models.agent_finding import AgentFinding
@@ -77,7 +78,7 @@ class IncidentProcessService:
             try:
                 await self.repository.rollback()
             except Exception:  # noqa: BLE001 - Preserve the original failure.
-                logger.exception("Failed to roll back incident processing")
+                logger.error("Failed to roll back incident processing")
 
             if isinstance(e, SQLAlchemyError):
                 raise DatabaseException(
@@ -131,7 +132,7 @@ class IncidentProcessService:
             IncidentState,
             {
                 "raw_incident_id": raw.id,
-                "raw_payload": raw.raw_payload,
+                "raw_payload": redact_text(raw.raw_payload),
                 **{
                     k: None
                     for k in IncidentState.__annotations__
