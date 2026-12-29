@@ -1,0 +1,1085 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-62cd7770022a",
+    "records": [
+      {
+        "evidence_id": "ev-4c4e85004523",
+        "timestamp": "2026-08-18T09:32:00Z",
+        "service": "tour-map-editor",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The preview worker was waiting. No trace records the lock owner or whether the thumbnail task was running when it paused."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-21a9bddc46d4",
+        "timestamp": "2026-08-18T09:36:00Z",
+        "service": "tour-map-editor-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-bbbd75e52d11",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-c2ced2593682",
+        "timestamp": "2026-06-20T05:03:00Z",
+        "service": "evacuation-roll",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-f5da2373de01",
+        "timestamp": "2026-06-20T05:08:00Z",
+        "service": "evacuation-roll",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Write primary confirms check-in at commit 40818. Status endpoint routes to replica r3 applying 40102. The exact check-in becomes visible when r3 reaches 40818 without another write."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-5aea9fe5d1e4",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-1fd0fbeb45b0",
+        "timestamp": "2026-08-10T09:07:00Z",
+        "service": "rescue-audio",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      },
+      {
+        "evidence_id": "ev-1896d5659924",
+        "timestamp": "2026-08-10T09:12:00Z",
+        "service": "rescue-audio",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Urgent channel thread waits for a lock held by a low-priority waveform export. The owner stays runnable while medium-priority encoders occupy the CPU. A scoped priority boost lets the owner release and the urgent request finish."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-90f95ff7f067",
+    "records": [
+      {
+        "evidence_id": "ev-67e6f7747956",
+        "timestamp": "2026-07-03T23:52:00Z",
+        "service": "rail-command",
+        "environment": "prod",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "dispatch-reader-7",
+        "state": "active",
+        "summary": "Consumer replacement loaded the retired checkpoint at 38000. The last confirmation in the checkpoint store before replacement was 38448."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-4a59399692f7",
+        "timestamp": "2026-07-03T23:58:00Z",
+        "service": "rail-command-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-201160cb9935",
+        "timestamp": "2026-07-04T00:04:00Z",
+        "service": "rail-command",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The same partition is delivering positions 38114–38123 with original command IDs already recorded as finalized. Publishers show one write per ID."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e176a821d218",
+    "records": [
+      {
+        "evidence_id": "ev-8df6070e0cc9",
+        "timestamp": "2026-07-25T10:11:00Z",
+        "service": "grant-intake",
+        "environment": "prod-south",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "intake-dns-4",
+        "state": "active",
+        "summary": "Authoritative records show an address published at 10:14 UTC. No south DNS view differs at the authoritative servers."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-ff43bbd0d659",
+        "timestamp": "2026-07-25T10:11:00Z",
+        "service": "grant-intake",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Independent control probe received the expected response."
+      },
+      {
+        "evidence_id": "ev-de91c22d0135",
+        "timestamp": "2026-07-25T10:18:00Z",
+        "service": "grant-intake",
+        "environment": "prod-south",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Affected recursion tier returns NXDOMAIN from a prior cached reply dated 10:11 UTC. Address probes confirm the south submission workers are ready."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-db98e6e66708",
+    "records": [
+      {
+        "evidence_id": "ev-b39ee7998c72",
+        "timestamp": "2026-08-17T17:00:00Z",
+        "service": "reading-room",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The popup records lookup failure but stores neither the query characters nor the selected shelf key."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-fb382dd7ce39",
+        "timestamp": "2026-08-17T17:01:00Z",
+        "service": "reading-room",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f62db1b8ba11",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-2ec7df0864cb",
+        "timestamp": "2026-07-11T23:58:00Z",
+        "service": "water-notice",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-1d93d424ac5b",
+        "timestamp": "2026-07-12T00:01:00Z",
+        "service": "water-notice",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Authoritative DNS returns the portal address. The shared recursive tier still returns NXDOMAIN from a stored negative response with 240 seconds remaining. Use of the authoritative address serves the current advisory."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d0f6359d47b8",
+    "records": [
+      {
+        "evidence_id": "ev-ffdb7fc6ab21",
+        "timestamp": "2026-07-24T01:18:00Z",
+        "service": "patent-records",
+        "environment": "prod",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "record-collation-31",
+        "state": "active",
+        "summary": "The assignment index uses binary key comparison and ingests labels normalized to NFC. The activity feed indexes independently."
+      },
+      {
+        "evidence_id": "ev-170e35110056",
+        "timestamp": "2026-07-24T01:30:00Z",
+        "service": "patent-records",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "For the same displayed key, the failing query includes U+006F U+0308. A probe using U+00F6 finds the expected filing."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-2c1bcd6b5191",
+        "timestamp": "2026-07-24T01:30:00Z",
+        "service": "patent-records-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-02c338c10ff9",
+    "records": [
+      {
+        "evidence_id": "ev-58b51019aa7d",
+        "timestamp": "2026-07-17T11:52:00Z",
+        "service": "shipment-weigh",
+        "environment": "prod-north",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "carrier-wire-3",
+        "state": "active",
+        "summary": "The active northern codec schema stores aggregate kilograms in a signed 16-bit field. Gateway and aggregate service both record kilograms."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-7fc56b00dd60",
+        "timestamp": "2026-07-17T12:01:00Z",
+        "service": "shipment-weigh-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-b5e708d29796",
+        "timestamp": "2026-07-17T12:08:00Z",
+        "service": "shipment-weigh",
+        "environment": "prod-north",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Weight sum is 32780 kg at aggregation and -32756 kg after encoding. An otherwise equivalent 32000 kg manifest encodes and books."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b4a070c78bba",
+    "records": []
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-8f1313fb3fb8",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-e682dec02ab7",
+        "timestamp": "2026-08-03T11:02:00Z",
+        "service": "conference-materials",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Readiness check passed during rehearsal traffic."
+      },
+      {
+        "evidence_id": "ev-120ce470c558",
+        "timestamp": "2026-08-03T11:07:00Z",
+        "service": "conference-materials",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Trace alternates /deck?id=201 then /deck/201 and back, repeating the same two Location values without a terminal response."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b8c215f53b3a",
+    "records": [
+      {
+        "evidence_id": "ev-f7025f5d825e",
+        "timestamp": "2026-08-10T15:10:00Z",
+        "service": "trail-permits",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Write and search both returned success; the search audit lacks replica identity, query filters and replay progress."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-916e503ea385",
+        "timestamp": "2026-08-10T15:16:00Z",
+        "service": "trail-permits-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Independent control probe received the expected response."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-817c671efd84",
+    "records": [
+      {
+        "evidence_id": "ev-0e7426a5eb07",
+        "timestamp": "2026-06-05T20:10:00Z",
+        "service": "hearing-lobby",
+        "environment": "prod-west",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "images-24.1",
+        "state": "active",
+        "summary": "Canary check for the west image records wall time 94 seconds ahead of authoritative UTC. The passes it denied were 30 seconds short of expiry at measured UTC."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-66841c3ce4ad",
+        "timestamp": "2026-06-05T20:14:00Z",
+        "service": "hearing-lobby",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-50bc87ec2032",
+        "timestamp": "2026-06-05T20:19:00Z",
+        "service": "hearing-lobby",
+        "environment": "prod-west",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "West hosts deny still-current passes as past their end time. Time probe measures west 94 seconds ahead of east and the venue time source."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b074e1842e12",
+    "records": [
+      {
+        "evidence_id": "ev-385b87b23727",
+        "timestamp": "2026-06-26T07:18:00Z",
+        "service": "study-timeline",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The timeline reports identical display text on two cards, but provenance capture did not include either event ID or reader position."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-e18d4838c9eb",
+        "timestamp": "2026-06-26T07:19:00Z",
+        "service": "study-timeline",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3e11a3b120be",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-fe8b86ac1da6",
+        "timestamp": "2026-08-27T15:07:00Z",
+        "service": "museum-guide-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Independent control probe received the expected response."
+      },
+      {
+        "evidence_id": "ev-7fabea87c36e",
+        "timestamp": "2026-08-27T15:09:00Z",
+        "service": "museum-guide",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The kiosk resolver returns a stored 90-second negative response; it cached the host as absent during setup. Direct authoritative lookup now yields the new address."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3424636925a4",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-b4a8700d8463",
+        "timestamp": "2026-09-13T18:31:00Z",
+        "service": "ration-allocation",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      },
+      {
+        "evidence_id": "ev-8fda20d72ba6",
+        "timestamp": "2026-09-13T18:32:00Z",
+        "service": "ration-allocation",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The allocation accumulator is signed 32-bit. It adds 117 to 2147483600 and stores -2147483579, although the underlying counts and request units are positive."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b152e4dfe0df",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-5e74b8184eaa",
+        "timestamp": "2026-07-01T12:57:00Z",
+        "service": "resident-registry-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-f436b6641ebd",
+        "timestamp": "2026-07-01T13:02:00Z",
+        "service": "resident-registry",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The only required office key contains U+00E9 in the registry. The verifier sends U+0065 U+0301 in the same place. Binary lookup misses; normalizing that key to NFC resolves it in a read-only probe."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-285fe479e7b6",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-b37bafb6e4f7",
+        "timestamp": "2026-08-13T08:49:00Z",
+        "service": "badge-clock-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      },
+      {
+        "evidence_id": "ev-220016d71f70",
+        "timestamp": "2026-08-13T08:55:00Z",
+        "service": "badge-clock",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The UI opens at its configured 09:00 boundary. At the same moment the kiosk reports 09:00 UTC and the building time controller reports 08:55 UTC. Both surfaces use UTC."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b76cd817546a",
+    "records": [
+      {
+        "evidence_id": "ev-8174857c45ba",
+        "timestamp": "2026-09-15T12:32:00Z",
+        "service": "garden-reminders",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Reader startup moved partition 2 from durable checkpoint 6793 back to 6400. Each repeated reminder carries an old offset and original event ID; no new reminders use those IDs."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-cf3d918eb37b",
+        "timestamp": "2026-09-15T12:32:00Z",
+        "service": "garden-reminders",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ddbc6607515b",
+    "records": []
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f5df64ca7a00",
+    "records": [
+      {
+        "evidence_id": "ev-c3a599ab6c44",
+        "timestamp": "2026-07-19T08:29:00Z",
+        "service": "caption-preview",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The preview thread waits on a lock held by a low-priority index writer. Medium-priority converters keep the writer runnable but unscheduled. Pausing one converter lets the writer finish and the preview resume."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-b7fd7a3abd85",
+        "timestamp": "2026-07-19T08:29:00Z",
+        "service": "caption-preview-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Readiness check passed during rehearsal traffic."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-feaf6618068f",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-6e4d91e5f6e9",
+        "timestamp": "2026-07-11T13:42:00Z",
+        "service": "garden-sensors-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      },
+      {
+        "evidence_id": "ev-a923efb5796d",
+        "timestamp": "2026-07-11T13:44:00Z",
+        "service": "garden-sensors",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The legacy unsigned 16-bit chart counter moves from 65525 to 21 after adding 32. Raw readings match the physical display."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-beff6cbd8608",
+    "records": [
+      {
+        "evidence_id": "ev-418d740e1947",
+        "timestamp": "2026-07-16T15:47:00Z",
+        "service": "rehearsal-booking",
+        "environment": "prod-east",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "venue-routes-11",
+        "state": "active",
+        "summary": "East map sends booking to reserve; the live origin compatibility map sends reserve to booking for east venue slugs."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-d418554d1f05",
+        "timestamp": "2026-07-16T15:50:00Z",
+        "service": "rehearsal-booking-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-aa31996c5cd7",
+        "timestamp": "2026-07-16T15:54:00Z",
+        "service": "rehearsal-booking",
+        "environment": "prod-east",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Browser transcript alternates booking and reserve URLs. Edge emits one 302 response and the origin emits the next 302 in each pair."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b3956cd5c7e0",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-2183c0cbf596",
+        "timestamp": "2026-07-21T21:18:00Z",
+        "service": "lesson-board",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Readiness check passed during rehearsal traffic."
+      },
+      {
+        "evidence_id": "ev-9a13dba65e54",
+        "timestamp": "2026-07-21T21:22:00Z",
+        "service": "lesson-board",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Path trace has a 1280-byte ceiling on the satellite hop. Preview sender uses 1380-byte packets that are dropped; the same stream completes at 1200 bytes."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7da67b7f69bb",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-2704265f457c",
+        "timestamp": "2026-06-10T22:40:00Z",
+        "service": "oral-history-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Readiness check passed during rehearsal traffic."
+      },
+      {
+        "evidence_id": "ev-034df95c7019",
+        "timestamp": "2026-06-10T22:41:00Z",
+        "service": "oral-history",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "The transcript query contains U+006E U+0303 and the alias index stores U+00F1. The normalized query returns the same accession as the manual lookup."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-1448973deb52",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-e616dd37bc11",
+        "timestamp": "2026-08-22T15:22:00Z",
+        "service": "civic-benefits-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-15cccef10bdb",
+        "timestamp": "2026-08-22T15:27:00Z",
+        "service": "civic-benefits",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Caller write receipt records commit 31005. County panel reads r8 at replay position 30991. The decision appears when r8 applies through 31005."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ea3f4e3ab687",
+    "records": []
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-08ad64d05466",
+    "records": [
+      {
+        "evidence_id": "ev-09698efc969f",
+        "timestamp": "2026-08-24T08:39:00Z",
+        "service": "loading-clearance",
+        "environment": "prod",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "bay-supervisor-6",
+        "state": "active",
+        "summary": "The active supervisor profile runs strict priorities on this worker pool and disables priority inheritance on the shared lock."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-c8689c0cf7b7",
+        "timestamp": "2026-08-24T08:56:00Z",
+        "service": "loading-clearance-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Readiness check passed during rehearsal traffic."
+      },
+      {
+        "evidence_id": "ev-d193c6046445",
+        "timestamp": "2026-08-24T08:58:00Z",
+        "service": "loading-clearance",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Urgent release thread waits for a lock held by the low-priority archive task. Runnable medium-tier manifest workers consume nearly every slot before the archive task gets a turn."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f705e92a427b",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-91adaa0d076e",
+        "timestamp": "2026-07-17T17:14:00Z",
+        "service": "disaster-shelter-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled snapshot verified on the isolated preview path."
+      },
+      {
+        "evidence_id": "ev-aa3569352a17",
+        "timestamp": "2026-07-17T17:20:00Z",
+        "service": "disaster-shelter",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Edge trace alternates /dispatch and /dispatch/ with HTTP 308 on both responses. The two responses repeat with the same request identifier and no final page."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-dd1fd922f5ac",
+    "records": [
+      {
+        "evidence_id": "ev-f4241a867659",
+        "timestamp": "2026-07-19T16:28:00Z",
+        "service": "studio-signal",
+        "environment": "sandbox",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Lab receiver logged a read timeout. The trace lacks sender packet sizes, path messages and peer timing."
+      },
+      {
+        "evidence_id": "ev-37745c1545b8",
+        "timestamp": "2026-07-19T16:29:00Z",
+        "service": "studio-signal",
+        "environment": "rehearsal",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "A different rehearsal circuit records a packet-size rejection."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d69593e87e89",
+    "records": [
+      {
+        "evidence_id": "ev-aa41c001b255",
+        "timestamp": "2026-07-08T15:54:00Z",
+        "service": "coast-siren",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": false,
+        "latency_ms": 30
+      },
+      {
+        "evidence_id": "ev-9f81f2a9f6f8",
+        "timestamp": "2026-07-08T15:59:00Z",
+        "service": "coast-siren",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": false,
+        "latency_ms": 28
+      },
+      {
+        "evidence_id": "ev-6f159ec45700",
+        "timestamp": "2026-07-08T15:59:00Z",
+        "service": "coast-siren",
+        "environment": "rehearsal",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Separate exercise receiver reports a deliberate zero-entry close."
+      },
+      {
+        "evidence_id": "ev-0edb880b0cac",
+        "timestamp": "2026-07-08T16:00:00Z",
+        "service": "coast-siren",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Scheduler received a trigger but produced no artifact. The central intent count and publisher-stage trace are unavailable."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-73086bde6022",
+    "records": []
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-adfb7d15076f",
+    "records": [
+      {
+        "evidence_id": "ev-a07959f1f932",
+        "timestamp": "2026-09-09T15:55:00Z",
+        "service": "customs-receipts",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": false,
+        "latency_ms": 92
+      },
+      {
+        "evidence_id": "ev-3fcf0ade91a8",
+        "timestamp": "2026-09-09T15:56:00Z",
+        "service": "customs-receipts",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": false,
+        "latency_ms": 87
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-3018274eb6ef",
+        "timestamp": "2026-09-09T15:58:00Z",
+        "service": "customs-receipts",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Readiness check passed during rehearsal traffic."
+      },
+      {
+        "evidence_id": "ev-6bb07f13302e",
+        "timestamp": "2026-09-09T16:01:00Z",
+        "service": "customs-receipts",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": true,
+        "latency_ms": 86
+      },
+      {
+        "evidence_id": "ev-7bc28b632d8d",
+        "timestamp": "2026-09-09T16:02:00Z",
+        "service": "customs-receipts",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "A receipt is visible at writer commit 9973. The cohort reads from r5, which applied only through 9960 during the alert window and crossed 9973 two minutes before the incident timestamp. The audit entry has no response status."
+      },
+      {
+        "evidence_id": "ev-64cb2cfeed3e",
+        "timestamp": "2026-09-09T16:02:00Z",
+        "service": "customs-receipts",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": true,
+        "latency_ms": 89
+      },
+      {
+        "evidence_id": "ev-2fbfda6a6b14",
+        "timestamp": "2026-09-09T16:04:00Z",
+        "service": "customs-receipts",
+        "environment": "prod",
+        "kind": "request_sample",
+        "source": "request-probe",
+        "is_error": false,
+        "latency_ms": 88
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b8fb86d6d716",
+    "records": [
+      {
+        "evidence_id": "ev-ed0a9bdb9938",
+        "timestamp": "2026-06-15T11:49:00Z",
+        "service": "permit-verifier",
+        "environment": "rehearsal",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "A sandbox verifier is rejecting a deliberately corrupted proof signature."
+      },
+      {
+        "evidence_id": "ev-b08bf51d0954",
+        "timestamp": "2026-06-15T11:50:00Z",
+        "service": "permit-verifier",
+        "environment": "prod-eu",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Verifier wall clock reads 11:47:14 UTC while two independent time sources agree on 11:49:36 UTC. Denied permit has a valid signature and starts at 11:48:52 UTC."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d50474363ba1",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-627002933c66",
+        "timestamp": "2026-06-28T07:35:00Z",
+        "service": "voucher-balance-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-b0bf5b45cd79",
+        "timestamp": "2026-06-28T07:36:00Z",
+        "service": "voucher-balance",
+        "environment": "prod-eu",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Partition 6 re-delivers old events after a consumer restart. Previous committed position is 90104, while the restarted consumer sought to 89000 from its fallback snapshot; the producer confirms no repeat sends."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f4a8f4de59a6",
+    "records": [
+      {
+        "evidence_id": "ev-3e0f24c14730",
+        "timestamp": "2026-07-12T17:31:00Z",
+        "service": "radiograph-relay",
+        "environment": "prod",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "viewer-15",
+        "state": "active",
+        "summary": "Scheduled viewer typography release changes labels inside the image toolbar only."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-8fcb51ef21ef",
+        "timestamp": "2026-07-12T18:07:00Z",
+        "service": "radiograph-relay",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-db5515b2cfd5",
+        "timestamp": "2026-07-12T18:09:00Z",
+        "service": "radiograph-relay",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Tunnel trace reports 1420 bytes maximum after encapsulation. Sender emits 1500-byte packets and repeatedly retransmits them. A 1360-byte control transfer completes over the same path."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-74cfdae06d95",
+    "records": [
+      {
+        "kind": "log",
+        "evidence_id": "ev-49cb0f75bac3",
+        "timestamp": "2026-06-04T08:43:00Z",
+        "service": "desk-directory",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Scheduled test path completed with no state change."
+      },
+      {
+        "evidence_id": "ev-7e30f4e03535",
+        "timestamp": "2026-06-04T08:49:00Z",
+        "service": "desk-directory",
+        "environment": "prod",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Laptop reports NAME_NOT_RESOLVED. No record of which recursive resolver answered or whether the authoritative name existed at that time."
+      }
+    ]
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-37a65b9ce7ab",
+    "records": []
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2acc11493b89",
+    "records": []
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b62ba59a2abd",
+    "records": [
+      {
+        "evidence_id": "ev-9f0bba06d617",
+        "timestamp": "2026-06-16T03:27:00Z",
+        "service": "coastal-reports",
+        "environment": "prod-coast",
+        "kind": "deployment",
+        "source": "release-audit",
+        "deployment_version": "coast-relay-19",
+        "state": "active",
+        "summary": "Current relay restore forces no-fragment sends at 1450 bytes for archive chunks. Coastal traffic uses the backup encapsulated path."
+      },
+      {
+        "kind": "log",
+        "evidence_id": "ev-bf5484f04733",
+        "timestamp": "2026-06-16T03:32:00Z",
+        "service": "coastal-reports-canary",
+        "environment": "preprod",
+        "source": "synthetic-canary",
+        "level": "INFO",
+        "message": "Independent control probe received the expected response."
+      },
+      {
+        "evidence_id": "ev-c63a200764f8",
+        "timestamp": "2026-06-16T03:34:00Z",
+        "service": "coastal-reports",
+        "environment": "prod-coast",
+        "kind": "log",
+        "source": "service-log",
+        "level": "WARN",
+        "message": "Coastal route probe delivers packets up to 1400 bytes; a 1450-byte probe with fragmentation disabled disappears. Inland probes of both sizes arrive."
+      }
+    ]
+  }
+]

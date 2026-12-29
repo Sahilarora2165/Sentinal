@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "dataset_version": "example-v1",
+  "split": "development",
+  "cases": [
+    {
+      "case_id": "c-7f38d0",
+      "family_id": "example-family-a"
+    }
+  ],
+  "digests": {
+    "alerts": "150ae21d2451d8d98b8029d78178b49ee05890ec0d8dbc24c5261f837a17760e",
+    "telemetry": "d827c32aa2eed8b15160a6aa5e53e6e4d10bd20a5798754e89c81b73440e9495",
+    "references": "5a04f41ffa98e2476384df8c69bc3c3463e6cc707a6fc355ad6aff5d8eb316aa"
+  }
+}

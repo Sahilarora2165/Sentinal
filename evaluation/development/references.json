@@ -1,0 +1,1583 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-0c6e2f4a117b",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "resource_leak"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-29c05513a57c",
+        "fact": "Each cancelled download leaves its archive handle open. Handles accumulate over hours until older workers fail to open new archives. Request rate and heap usage remain stable."
+      }
+    ],
+    "contraindications": [
+      "Avoid restarting every worker at once without draining downloads."
+    ],
+    "next_step_rubric": "Close archive handles on disconnect, then stress cancelled downloads and check the handle count."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-0e821fd6ee77",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "cpu_saturation"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-138ce6b8ae44",
+        "fact": "The runtime scheduler has a long runnable queue while every compute worker is at its CPU quota. Profiles are dominated by horizon recomputation, not blocked I/O, and direct storage latency is unchanged."
+      }
+    ],
+    "contraindications": [
+      "Avoid adding database capacity for a worker CPU bottleneck."
+    ],
+    "next_step_rubric": "Limit horizon recomputation concurrency and compare CPU throttling, runnable time, and booking success."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-10908e5cd2b7",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "get_service_metrics"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-c16c4b4632f1",
+        "fact": "The outer request exceeded its deadline. The trace has no child span, so time spent waiting on a connection is indistinguishable from time on the pricing hop."
+      },
+      {
+        "evidence_id": "ev-51fb72cb9ad0",
+        "fact": "A pool monitor sampled a waiting connection borrower while another trace showed a delayed remote quote. Neither sample carries the failing basket ID."
+      },
+      {
+        "evidence_id": "ev-cd904f039552",
+        "fact": "The request completed in 92 ms."
+      },
+      {
+        "evidence_id": "ev-fdfc3d66ef48",
+        "fact": "The request completed in 101 ms."
+      },
+      {
+        "evidence_id": "ev-9bd18020edb0",
+        "fact": "The request completed in 96 ms."
+      },
+      {
+        "evidence_id": "ev-3cad4427e89d",
+        "fact": "The request failed in 1180 ms."
+      },
+      {
+        "evidence_id": "ev-c6df29d3035d",
+        "fact": "The request failed in 1195 ms."
+      },
+      {
+        "evidence_id": "ev-44e9ec348944",
+        "fact": "The request failed in 1200 ms."
+      }
+    ],
+    "contraindications": [
+      "Avoid rerouting all quotes based on an unlocalized deadline."
+    ],
+    "next_step_rubric": "Increase trace coverage for pool acquisition and downstream time separately, then capture a failing international quote."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-11bb054df791",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-842613bec663",
+        "fact": "The cache reports a write failure but does not distinguish a full partition from a read-only mount or a permissions issue."
+      }
+    ],
+    "contraindications": [
+      "Avoid deleting cache contents until the underlying write error is classified."
+    ],
+    "next_step_rubric": "Check free blocks, free inodes, mount state, and write permissions before changing the cache budget."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-120e5c1c5ec5",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "missing_index"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-ef8be4b2b373",
+        "fact": "The affected query scans 8.1 million rows in the new ledger partition for 12 matching merchants. Its schema report shows no access path for merchant and settlement date. Older partitions use one."
+      }
+    ],
+    "contraindications": [
+      "Avoid increasing all settlement query deadlines."
+    ],
+    "next_step_rubric": "Build the matching index on the affected partition using the approved low-lock method and compare query plans before sending traffic back."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-14bee1644ba1",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-80683dd6bc21",
+        "fact": "The badge-render trace contains no source revision or cached revision, and the saved preference value wasn't observed."
+      }
+    ],
+    "contraindications": [
+      "Avoid treating a possible theme difference as a data failure."
+    ],
+    "next_step_rubric": "Compare saved preference and rendered versions for the same profile before deciding whether a cache refresh is needed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-14d34843793a",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "rate_limiting"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-b97c4cc9a469",
+        "fact": "The shared registration bucket is drained by polling traffic. Valid writes share that bucket and are rejected with its retry-after value even when the write backend is idle."
+      }
+    ],
+    "contraindications": [
+      "Avoid bypassing all quota protections."
+    ],
+    "next_step_rubric": "Separate or pace polling from valid write admission and confirm that registrations complete before increasing the shared allowance."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-17febfaaa4bf",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "configuration_error"
+    ],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-17febfaaa4bf",
+        "fact": "A captured runtime settings snapshot shows tooltip_display_zone set to UTC while reminder routing retains the team's configured timezone. Only tooltip rendering uses the first setting."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing stored reminder timestamps."
+    ],
+    "next_step_rubric": "Restore the correct display-zone setting and verify both the tooltip and delivery timestamp."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2290ebbe23ed",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "configuration_error"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ],
+      [
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-3764434df3dc",
+        "fact": "The running gateway maps booking writes to the retired reservation backend. The healthy current backend is reachable through its registered service name."
+      },
+      {
+        "evidence_id": "ev-2e2289f29315",
+        "fact": "Promoted a route table pointing the reservation write path at the legacy backend. No application build changed."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing reservation client URLs while the server route is wrong."
+    ],
+    "next_step_rubric": "Restore the booking route from the last validated mapping and test a reservation end to end."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2404b19ce757",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "rate_limiting"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-5a9b5d8a351b",
+        "fact": "Tile responses for the specialized layer include a depleted burst budget and recover after retry-after. The origin reports no errors for accepted tile requests."
+      }
+    ],
+    "contraindications": [
+      "Avoid extending origin timeouts for requests rejected at admission."
+    ],
+    "next_step_rubric": "Coalesce rapid tile requests in the client and verify accepted throughput against the burst allowance."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-29c233f6f89b",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "database_deadlock"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-93018668040b",
+        "fact": "The repricer locks the listing and then the offer row. The inventory job holds the same offer row and waits on the listing. The database selects a victim and aborts it."
+      }
+    ],
+    "contraindications": [
+      "Avoid raising lock timeouts for transactions that form a cycle."
+    ],
+    "next_step_rubric": "Align the repricing and inventory lock order and test the competing updates together before enabling batch repricing."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2a581f17d25c",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "missing_index"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-e465683a36d7",
+        "fact": "The list query checks account and expiration on every membership row. The current indexes cover email and invitation ID only. The affected accounts trigger a scan of 6.4 million rows."
+      }
+    ],
+    "contraindications": [
+      "Avoid rebuilding the unrelated invitation primary key."
+    ],
+    "next_step_rubric": "Check selectivity for account and expiration, then compare the proposed composite index with the current plan."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2b201b87e1e9",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-bbfc0bab41fb",
+        "fact": "The borrower timed out after 600 ms. The alerting sink has no pool occupancy, database probe, or transaction age record for that interval."
+      }
+    ],
+    "contraindications": [
+      "Avoid resizing the pool based on a single timeout."
+    ],
+    "next_step_rubric": "Collect pool occupancy and a direct database probe together to distinguish a saturated pool from failed connection creation."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2f1eb89528f0",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "deployment_regression"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-5fb4eb8d123b",
+        "fact": "The layout trace shows a device pixel ratio applied twice for the custom label preview. The trace has no record of when that behavior changed."
+      },
+      {
+        "evidence_id": "ev-14c75a61a83d",
+        "fact": "Preview UI rollout replaced the manual zoom calculation with a canvas helper that also scales for device pixel ratio."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing printer calibration to compensate for a preview-only bug."
+    ],
+    "next_step_rubric": "Test the scaling change against both paper formats and roll back the preview build if the previous build renders them correctly."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2f9c4a820619",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "rate_limiting"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-e1c45fd42106",
+        "fact": "The gateway shows the upgraded partners' retries all using the same previously unused quota key. A 429 appears after the new traffic crosses the per-key request budget."
+      }
+    ],
+    "contraindications": [
+      "Avoid granting every partner a higher global limit."
+    ],
+    "next_step_rubric": "Compare quota-key grouping and recent request density, then isolate or pace the affected partner retries."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-393765e33000",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "cpu_saturation"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-bc5bdfb2eb82",
+        "fact": "Compositor workers reach their CPU limit while rasterizing page diagrams. Time samples for original-file fetch stay steady during the same slow previews."
+      }
+    ],
+    "contraindications": [
+      "Avoid raising the limit on unrelated file-serving workers."
+    ],
+    "next_step_rubric": "Reduce preview rasterization concurrency and compare preview CPU time and request latency."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3ad881eb0517",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "pool_exhaustion"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-44cbe00cd66d",
+        "fact": "The preview-only pool has 12 leased connections and 34 queued callers. All 12 leases are held by streamed preview responses that have stopped reading."
+      }
+    ],
+    "contraindications": [
+      "Avoid disabling billing jobs, which use another pool."
+    ],
+    "next_step_rubric": "Close abandoned preview streams and verify that their database leases return before reopening preview traffic."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3adbab0adb7c",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-3adbab0adb7c",
+        "fact": "A few retrospective digest receipts are delayed. The alert captures no worker or broker counters."
+      }
+    ],
+    "contraindications": [
+      "Avoid increasing consumer count without knowing whether the receipt job reached the queue."
+    ],
+    "next_step_rubric": "Collect broker depth and consumer acknowledgments before assigning the delay to queue saturation."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-4f80fdd4b5bb",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "deployment_regression"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-6102cd5b7c46",
+        "fact": "The file writer reports that a relative output path escaped the export staging directory. Only the new single-step writer mode is present in affected calls."
+      },
+      {
+        "evidence_id": "ev-99ca91d93b23",
+        "fact": "Enabled single-step relative path handling in the exporter for the affected cohort. Storage roles and report readers were unchanged."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing storage permissions on the entire export bucket."
+    ],
+    "next_step_rubric": "Revert the affected cohort to the previous writer and reproduce the path error with the new release before re-enabling it."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-4fc2dd614ec0",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "missing_index"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-700d1b373900",
+        "fact": "The nearby lookup plan walks every listing in those cities before discarding out-of-range rows. This table has no spatial access path for the coordinates used by this filter."
+      }
+    ],
+    "contraindications": [
+      "Avoid forcing a generic index that cannot serve the spatial predicate."
+    ],
+    "next_step_rubric": "Check the operator class with the spatial filter and test the proposed access path on a city-sized dataset."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-54d3aeb2a024",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "resource_leak"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-47204170620c",
+        "fact": "Open descriptors rise continuously after each client reconnect and stay open after the stream closes. The process hits its descriptor limit and rejects new accepts. The upstream connection count is stable."
+      }
+    ],
+    "contraindications": [
+      "Avoid relying on a permanent descriptor-limit increase."
+    ],
+    "next_step_rubric": "Drain affected edge workers and fix descriptor cleanup on reconnect, then verify that counts return to baseline after churn."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-550e74be05c2",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "queue_backlog"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-e109b481ce0c",
+        "fact": "The review queue contains 460 ready jobs after a bulk collection import. The oldest messages are nine minutes old and completion is steady at 45 per minute."
+      }
+    ],
+    "contraindications": [
+      "Avoid clearing pending review jobs to make age metrics look healthy."
+    ],
+    "next_step_rubric": "Pause the bulk import and check that the oldest-job age falls as consumers drain the queue."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-55223725fbbe",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-31b13394ccc9",
+        "fact": "The worker shut down before the monitor recorded RSS, exit status, or a restart reason."
+      }
+    ],
+    "contraindications": [
+      "Avoid interpreting a restart alone as evidence of an OOM kill."
+    ],
+    "next_step_rubric": "Recover the previous container exit record and memory metrics before changing limits."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6060bc49a2ce",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "expected_rejection"
+    ],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-6060bc49a2ce",
+        "fact": "A viewer attempted a write while the editor control and the viewer's authorized read succeeded."
+      }
+    ],
+    "contraindications": [
+      "Avoid elevating the viewer role based on the denied write."
+    ],
+    "next_step_rubric": "Confirm the membership role and direct legitimate edits to an existing editor."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6b594d629818",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "pool_exhaustion"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-a2778dd90bef",
+        "fact": "The writer pool has 32 of 32 slots on loan, 94 waiting threads, and no idle connections. Database connection probes outside the pool complete in 8 ms."
+      }
+    ],
+    "contraindications": [
+      "Avoid adding order workers until database headroom is known."
+    ],
+    "next_step_rubric": "Take a connection ownership snapshot and check where the longest checkout transactions are waiting."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6cfecacfcb46",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "expected_rejection"
+    ],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-6cfecacfcb46",
+        "fact": "The older link had expired before the request and a valid replacement works for the same parcel."
+      }
+    ],
+    "contraindications": [
+      "Avoid accepting expired public links."
+    ],
+    "next_step_rubric": "Provide the replacement link through the normal parcel-status flow."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6db423c2b39b",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "cache_miss_storm"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "get_service_metrics"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-06fc7034e44c",
+        "fact": "The hot ranking key expired five minutes before this alert. During one second, 160 misses on that key each launched their own origin refresh. The cache served no old value. The trace does not record those request outcomes."
+      },
+      {
+        "evidence_id": "ev-dca579fadd75",
+        "fact": "The request completed in 34 ms."
+      },
+      {
+        "evidence_id": "ev-5a02b9832a9e",
+        "fact": "The request completed in 38 ms."
+      },
+      {
+        "evidence_id": "ev-e3f451498612",
+        "fact": "The request completed in 40 ms."
+      },
+      {
+        "evidence_id": "ev-54b138fdb13f",
+        "fact": "The request failed in 940 ms."
+      },
+      {
+        "evidence_id": "ev-d66b08f1fdc1",
+        "fact": "The request failed in 933 ms."
+      },
+      {
+        "evidence_id": "ev-4439162bff73",
+        "fact": "The request failed in 910 ms."
+      }
+    ],
+    "contraindications": [
+      "Avoid repeatedly forcing a full refresh while requests are already backing up."
+    ],
+    "next_step_rubric": "Compare request-error and latency samples around the expiry, then add bounded refresh coalescing and confirm origin traffic recovers."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6f79606e63be",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "stale_cache"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-bbd582ac4ef0",
+        "fact": "The source quote revision is 19, but the regional cache serves revision 18 until its remaining lease expires. A bypass read for the same quote is accepted."
+      }
+    ],
+    "contraindications": [
+      "Avoid resetting caches in regions with current quote revisions."
+    ],
+    "next_step_rubric": "Refresh the quote keys in that region and compare their invalidation acknowledgments with other regions."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-72babe74272d",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-72babe74272d",
+        "fact": "A few optional avatar fetches return a gateway rejection during page refresh."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing gateway limits without a verified quota rejection."
+    ],
+    "next_step_rubric": "Collect the rejection status and quota headers for a reproducible refresh to distinguish rate limiting from another gateway policy."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-76951c98ab86",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-76951c98ab86",
+        "fact": "Address validation intermittently falls back for a few postcode ranges."
+      }
+    ],
+    "contraindications": [
+      "Avoid editing routing rules without a failing route trace."
+    ],
+    "next_step_rubric": "Check the resolver's live route table and one failing validation trace. Neither signal is available in the captured window."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7b19b244298c",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "expected_rejection"
+    ],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      []
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-7b19b244298c",
+        "fact": "The rejected file was over the published limit and the within-limit control succeeded."
+      }
+    ],
+    "contraindications": [
+      "Avoid raising server upload limits for one unsupported file."
+    ],
+    "next_step_rubric": "Tell the user the applicable file limit and suggest compressing the preview source."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7eff5b5326ad",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "configuration_error"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-8dc52ae0ac65",
+        "fact": "The active country profile has source column PayDate mapped to period_end. The schema requires it under payment_date. Files with the current documented header are rejected."
+      }
+    ],
+    "contraindications": [
+      "Avoid relaxing validation for all payroll imports."
+    ],
+    "next_step_rubric": "Restore the approved country-specific column mapping and validate a sample import against it before reopening uploads."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-838bfec0e1c4",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "stale_cache"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-dd3b84a37075",
+        "fact": "After a slot was edited, the pickup cache returned the prior time for the same reservation. A direct read showed the new time. The cache key had no invalidation event."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing reservation slot assignments based on the display cache."
+    ],
+    "next_step_rubric": "Invalidate the affected reservation keys and verify that edits publish invalidation events."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-923527b4a460",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "resource_leak"
+    ],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-1cd82c1b41bb",
+        "fact": "Each aborted preload keeps a temporary template-reader handle after the request is done. Repeating aborts grows the handle count. Successful preloads release their handles normally."
+      }
+    ],
+    "contraindications": [
+      "Avoid making the preview a dependency of message delivery."
+    ],
+    "next_step_rubric": "Release the temporary reader during preload cancellation and verify handles settle after repeated aborts."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-97ea6e52c4f6",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "dependency_timeout"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-ad83098ad8f5",
+        "fact": "TLS and upload complete promptly, but the partner webhook never sends response headers before the two-second deadline. Other destinations are normal."
+      }
+    ],
+    "contraindications": [
+      "Avoid retrying all delivery targets on the partner's schedule."
+    ],
+    "next_step_rubric": "Confirm partner response times and pace delivery retries with the partner's limits."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-99c13290b0ec",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "dependency_timeout"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-0da72d06c09d",
+        "fact": "The renderer returns frames in 42 ms. POST to the image-safety endpoint times out thirty seconds after delivery. The thumbnail worker reports an available thread throughout."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing playback timeouts for a thumbnail-only fault."
+    ],
+    "next_step_rubric": "Verify image-safety response times and hold thumbnail jobs for later processing while preserving uploaded videos."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-9b6beca79d60",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "database_deadlock"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-f74699784e34",
+        "fact": "The database wait graph has a cycle. One transaction holds the payout row and waits on its balance row. A second holds that balance row and waits on the payout row. One transaction from each pair is aborted."
+      }
+    ],
+    "contraindications": [
+      "Avoid unbounded retries that recreate the same wait cycle."
+    ],
+    "next_step_rubric": "Apply one lock order to settlement and balance updates, then verify conflicting transactions finish under a two-writer replay."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-9e2e868058a3",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "storage_exhaustion"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-13530746cb29",
+        "fact": "The database reports no space left when appending the journal. The journal filesystem has zero available blocks and no replica reports a protocol or lock error."
+      }
+    ],
+    "contraindications": [
+      "Avoid deleting journal segments that are still needed for recovery."
+    ],
+    "next_step_rubric": "Stop nonessential writes, extend or safely free approved space, and check the journal before resuming receipts."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-a080eb9e1a45",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "cpu_saturation"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-1ebe2a972ed0",
+        "fact": "The translation pods spend nearly the whole deadline runnable and reach their CPU quota when normalizing large dictionaries. A task profile attributes the time to normalization rather than network waits."
+      }
+    ],
+    "contraindications": [
+      "Avoid increasing I/O timeouts on the translation path."
+    ],
+    "next_step_rubric": "Cap dictionary compilation work and cache compiled tables, then verify CPU headroom and catalog publication."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-a14e8054df2f",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "storage_exhaustion"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-526e3011ef47",
+        "fact": "The region's index mount has 44 GiB of free blocks but zero free inodes. New archive catalog entries fail at file creation while existing objects remain readable."
+      }
+    ],
+    "contraindications": [
+      "Avoid deleting archived customer content outside retention rules."
+    ],
+    "next_step_rubric": "Recover inode capacity using the approved retention policy and confirm that new catalog files can be created."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-aaa9dcb3fda7",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "cache_miss_storm"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-6e2ec2b3fa91",
+        "fact": "The widget's new revision starts with no cached results. Hundreds of simultaneous viewers recompute the identical weekly key even after the first result is being written."
+      }
+    ],
+    "contraindications": [
+      "Avoid increasing the report query timeout for unrelated widgets."
+    ],
+    "next_step_rubric": "Warm the weekly result before publishing the revision and coalesce identical misses."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b0d488a7b388",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-807bd3dc6d14",
+        "fact": "The only visible transaction is waiting for a calendar row owned by a background update. No dependency in the reverse direction is recorded."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing all update paths based only on a lock timeout."
+    ],
+    "next_step_rubric": "Capture the complete wait graph on a repeated failure to distinguish a one-way wait from a cycle."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b523c25b28be",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "pool_exhaustion"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-37b401f537ad",
+        "fact": "The session-writer pool reports zero free leases and 240 waiters. Lease owners are renewal jobs blocked on a remote signing response while their database transactions remain open."
+      }
+    ],
+    "contraindications": [
+      "Avoid extending the connection borrow timeout on the sign-in path."
+    ],
+    "next_step_rubric": "Limit renewals and release transactions that span signing, then check that sign-in errors and waiter counts fall."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b535de8cf219",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "dependency_timeout"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-f2abdacaf454",
+        "fact": "Requests reach the payment-network socket successfully. Its authorization responses do not arrive before the 900 ms client deadline. The gateway cancellation occurs first and its own worker and queue checks are healthy."
+      }
+    ],
+    "contraindications": [
+      "Avoid raising retry counts during an upstream slowdown."
+    ],
+    "next_step_rubric": "Confirm payment-network response timing and, if an approved failover route is healthy, shift a bounded portion of traffic while measuring authorizations."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b7423b204b9f",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-ae91a96bb3d4",
+        "fact": "The watchdog reports a late hint callback with no CPU sample, event-loop queue measurement, or browser profile."
+      },
+      {
+        "evidence_id": "ev-a5c22d67ccee",
+        "fact": "The worker CPU sample is low, but a client monitor recorded a busy browser main thread for a different session. Neither sample identifies the delayed callback."
+      }
+    ],
+    "contraindications": [
+      "Avoid provisioning more server workers based on a client hint delay."
+    ],
+    "next_step_rubric": "Collect callback queue time and a browser or worker CPU sample before assigning the delay to compute saturation."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ba4fa4d9474e",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "queue_backlog"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-b439605a6540",
+        "fact": "The capture broker accepted 12,400 jobs this minute and consumers acknowledged 680. The oldest pending delivery is now 19 minutes old. Completed captures still succeed."
+      }
+    ],
+    "contraindications": [
+      "Avoid replaying already accepted capture jobs."
+    ],
+    "next_step_rubric": "Reduce nonessential producers and restore consumer throughput while checking the oldest delivery age."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-bb9cc38d2712",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "stale_cache"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-effa4755b47b",
+        "fact": "The authoritative terms version is 48. Every frontend cache hit supplies version 47 with a 25-minute age. A bypass read returns 48 and confirms successfully."
+      }
+    ],
+    "contraindications": [
+      "Avoid disabling the confirmation version check."
+    ],
+    "next_step_rubric": "Invalidate the obsolete policy key, verify successful confirmations, and check why version updates did not invalidate the cache."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-c6a14c4cecb3",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "storage_exhaustion"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-31698f93cf59",
+        "fact": "The replay scratch volume has reached its project quota. Large jobs fail while writing their compressed scratch file. A smaller replay under the remaining quota finishes."
+      }
+    ],
+    "contraindications": [
+      "Avoid changing the retention of the live event store."
+    ],
+    "next_step_rubric": "Clean expired scratch files within policy and test exports near the permitted limit."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ce237ea95734",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-b0d4332c4448",
+        "fact": "The redemption middleware emitted a generic input failure. Its exact reason and submitted invitation format were filtered."
+      }
+    ],
+    "contraindications": [
+      "Avoid disabling validation or claiming the invitation was expired."
+    ],
+    "next_step_rubric": "Find the safe rejection category and compare with a valid invitation control before declaring the behavior expected."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d688afaee67c",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "c-d688afaee67c",
+        "fact": "One large archive export spent ten seconds in its fetch phase and reached the statement limit."
+      }
+    ],
+    "contraindications": [
+      "Avoid assuming a full table scan without an execution plan."
+    ],
+    "next_step_rubric": "Capture the plan and lock wait for a slow export using the affected date range."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e24f17729506",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "memory_pressure"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-b78a62d79e6e",
+        "fact": "High-resolution chart buffers briefly drive renderer RSS from 620 MiB to 1.1 GiB against a 950 MiB limit. The platform reports an OOM kill on each failed large render."
+      }
+    ],
+    "contraindications": [
+      "Avoid raising a global worker limit without measuring concurrent render memory."
+    ],
+    "next_step_rubric": "Cap render buffer dimensions and verify the memory peak on the largest supported dashboard."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e2dd9c64f3b2",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "memory_pressure"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-d6536a6ab070",
+        "fact": "Preview workers hold multiple decoded frames together and pause repeatedly for heap collection near the configured maximum. CPU and delivery-worker memory are healthy."
+      }
+    ],
+    "contraindications": [
+      "Avoid tuning the mail delivery workers for a preview-only issue."
+    ],
+    "next_step_rubric": "Decode one frame at a time, then compare heap occupancy and pause duration on the same preview."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e2fa3964cb45",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "database_deadlock"
+    ],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-b36606ad8d05",
+        "fact": "Concurrent tag transactions each hold one of the same two tag rows and wait for the other. The database aborts one and the sequential replay succeeds."
+      }
+    ],
+    "contraindications": [
+      "Avoid disabling transaction grouping for all document writes."
+    ],
+    "next_step_rubric": "Sort tag IDs before acquiring row locks and verify that parallel edits no longer abort."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e3dce839090e",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "cache_miss_storm"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-18bf394a94eb",
+        "fact": "The cache hit fraction dropped from 98 to 2 percent as a shared lease expired. A single hot session shard now sends tens of thousands of identical reads to the origin before any refresh completes."
+      }
+    ],
+    "contraindications": [
+      "Avoid flushing additional keys during the spike."
+    ],
+    "next_step_rubric": "Coalesce per-key refreshes and warm the hot session shard gradually while measuring origin reads and validation errors."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e9b84cfd9d54",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "queue_backlog"
+    ],
+    "severity": "P2",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-919cff0447c2",
+        "fact": "Ready jobs grew from 1,100 to 8,900. Each consumer is healthy, but the hourly batch enqueues over six times the current consumer throughput."
+      }
+    ],
+    "contraindications": [
+      "Avoid bulk resubmission of scheduled statements."
+    ],
+    "next_step_rubric": "Stagger batch enqueueing and increase consumer throughput only after checking downstream capacity."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ee78d5960d2d",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "get_service_metrics"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-f6cd9cc47234",
+        "fact": "The cache emitted an ordinary expiry message but provided no hit ratio, repeated-key count, or origin request volume."
+      },
+      {
+        "evidence_id": "ev-2bf71367276a",
+        "fact": "The request completed in 41 ms."
+      },
+      {
+        "evidence_id": "ev-ae802bb34fd1",
+        "fact": "The request completed in 45 ms."
+      },
+      {
+        "evidence_id": "ev-06b5cec40b25",
+        "fact": "The request completed in 42 ms."
+      },
+      {
+        "evidence_id": "ev-f4779d531195",
+        "fact": "The request completed in 70 ms."
+      },
+      {
+        "evidence_id": "ev-d72b00da0d51",
+        "fact": "The request completed in 51 ms."
+      },
+      {
+        "evidence_id": "ev-5174bfbe9bf5",
+        "fact": "The request completed in 95 ms."
+      }
+    ],
+    "contraindications": [
+      "Avoid extending cache retention solely because an expiry occurred."
+    ],
+    "next_step_rubric": "Capture cache-hit and origin-request counters for the same key and window before declaring a miss surge."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f1dc79fe321a",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "memory_pressure"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-251f9b34f079",
+        "fact": "Each worker is killed by its cgroup on reaching the memory limit during the policy snapshot load. A size trace shows the snapshot is 1.8 GiB against a 1 GiB limit, and workers exit before readiness."
+      }
+    ],
+    "contraindications": [
+      "Avoid switching authorization to allow-all during recovery."
+    ],
+    "next_step_rubric": "Load a smaller snapshot or revert the oversized policy data, then verify memory headroom and readiness."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f3f5673f6f20",
+    "rubric_version": "v1",
+    "diagnosable": true,
+    "accepted_cause_codes": [
+      "deployment_regression"
+    ],
+    "severity": "P1",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-3b3845e7af8f",
+        "fact": "The live cart protocol is using contract revision 12. Each rejection says the caller encoded a legacy envelope. The log has no build ID."
+      },
+      {
+        "evidence_id": "ev-02a33634eae7",
+        "fact": "Promoted the cart adapter to all regions. This build switched writes to the legacy envelope. The receiver deployment is unchanged."
+      }
+    ],
+    "contraindications": [
+      "Avoid weakening the receiver's contract validation."
+    ],
+    "next_step_rubric": "Compare the affected adapter version with the previous release, then roll back the adapter if the prior build passes the contract test."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f728b9ca7b26",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P3",
+    "acceptable_tool_sets": [
+      [
+        "search_logs"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-55cad0257437",
+        "fact": "The monitor saw a high handle count once. It has no before-and-after samples or cleanup trace, and simultaneous user load was not recorded."
+      },
+      {
+        "evidence_id": "ev-a1f38ab444c8",
+        "fact": "A second worker handled multiple refreshes and returned to baseline. There is no session routing record to associate either worker with the slow dashboards."
+      }
+    ],
+    "contraindications": [
+      "Avoid declaring a leak from a single high-water mark."
+    ],
+    "next_step_rubric": "Collect a timeline of handle allocation and cleanup for repeated refreshes with a controlled session count."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-fef3f7d90f46",
+    "rubric_version": "v1",
+    "diagnosable": false,
+    "accepted_cause_codes": [],
+    "severity": "P4",
+    "acceptable_tool_sets": [
+      [
+        "search_logs",
+        "list_deployments"
+      ]
+    ],
+    "supporting_facts": [
+      {
+        "evidence_id": "ev-5a419caa5af1",
+        "fact": "The renderer logged an unspecified theme fallback. The event has no client build, cache state, or failing asset ID."
+      },
+      {
+        "evidence_id": "ev-57d1d5e1bc6b",
+        "fact": "The previous build also recorded a theme fallback this hour. The sample has no asset identifier and the client-side event cannot be correlated with the user reports."
+      },
+      {
+        "evidence_id": "ev-af24e3f49df1",
+        "fact": "Released translated help text. No frontend bundle version or asset rollout is recorded."
+      }
+    ],
+    "contraindications": [
+      "Avoid a production rollback based only on timing."
+    ],
+    "next_step_rubric": "Collect an affected client build and asset ID and reproduce the tint on the previous build before deciding on a rollback."
+  }
+]

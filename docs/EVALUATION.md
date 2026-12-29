@@ -14,7 +14,7 @@ Use separate versioned JSON files for development and test inputs, telemetry and
 
 | Record | Required content | Boundary |
 |---|---|---|
-| Manifest | Version, split, ordered opaque IDs, family membership and digests | Development reads its own manifest only |
+| Manifest | Version, split, ordered opaque IDs, family membership, counts for sealed test data and digests | Development reads its own manifest only |
 | Alert | ID, UTC incident time, environment, source, sanitized log and observable impact | No family names, labels, tool hints or expected diagnosis |
 | Telemetry | Timestamped service logs, request/error samples and deployment events | Accessible only through the bounded tools for that case |
 | Reference | Diagnosability, accepted cause codes, severity, acceptable tool sets, supporting facts, contraindications, next-step rubric | Scorer only, separate from fixtures served by MCP |
@@ -22,6 +22,16 @@ Use separate versioned JSON files for development and test inputs, telemetry and
 | Review | Reviewer type, rubric version, blinded decisions, short rationale and disputed cases | Append separately. Never change the original prediction |
 
 Use an explicit cause vocabulary shared by both scorers, such as pool exhaustion, missing index, dependency failure, deployment regression or expected rejection. Keep multiple acceptable causes only when the evidence genuinely supports each. One prediction receives at most one credit. Do not derive ground truth from the model's own answer. The baseline emits free text. Map it to the same codes using blinded review, with the original text preserved. Do not change baseline prompts to expose labels.
+
+[Case contracts](../evaluation/case_contract.py) validate the manifest, alerts, telemetry and references independently. Each top-level record serializes a `schema_version`. The manifest binds each file's SHA-256 digest to an ordered list of case IDs and private family IDs. During authoring or scoring, `validate_split` checks inventory and supporting evidence across the already selected split. A supporting fact can reference the alert by case ID or a telemetry record by evidence ID. The alert schema rejects private fields, explicit grading annotations and canonical cause codes. Review free-text fixtures for semantic leakage before sealing them.
+
+[Run contracts](../evaluation/run_contract.py) capture predictions, attempts and separate reviews. A baseline hypothesis can retain its original text until blinded review assigns a cause code. A null tool-action list records an unavailable planner, while an empty list records a planner that requested no tools. Missing provider usage remains null, including individual missing counts. Prediction citations are checked against IDs actually exposed during the run.
+
+The [round-trip example](../evaluation/examples/) contains one synthetic illustration and a fabricated offline capture outside the scored corpus. Its alert, telemetry and reference files are separate, and the original eight extraction smoke examples remain in the LangSmith setup.
+
+The [development manifest](../evaluation/development/manifest.json) identifies the 60 synthetic development cases. Use the [development corpus review](../evaluation/development/REVIEW.md) for file boundaries, the development-only history seed, and label-review evidence.
+
+The [held-out manifest](../evaluation/test/manifest.json) seals the 40 public synthetic test cases. The [construction review](../evaluation/test/REVIEW.md) records the author review, overlap check, and access boundary.
 
 ### Building the 100 scenarios
 
@@ -36,6 +46,33 @@ Use an explicit cause vocabulary shared by both scorers, such as pool exhaustion
 - Label **P1** for widespread loss of a critical service, **P2** for significant disruption to a key workflow or subset of users, **P3** for limited degradation with a workaround and **P4** for minor or expected behavior without material disruption. Resolve ambiguity before sealing.
 - For each case specify every reasonable minimal investigation set. For example, a checkout failure might allow metrics plus deployments or logs plus deployments. An explicit empty set means the alert alone suffices. Keep optional alternatives narrow enough that calling every tool is not rewarded.
 - Freeze both splits after authoring and validation. During tuning use development data only. Give the agent no reference labels. After freeze, the runner selects the split before opening case files. Only task 34 starts held-out inference. Reporting uses the sealed outputs. A public suite is held out by procedure, not secret.
+
+## Development runner
+
+From a repository checkout, run the first five development cases with fake inference.
+
+```sh
+uv run --frozen python -m evaluation.runner --run-id development-smoke --limit 5
+```
+
+Repeat the command with the same run ID and case limit to resume. Without a limit, the runner selects all 60 development cases in manifest order. Fake mode uses fixed fixture responses and simulated token counts for checking the capture pipeline. The runner reads development alerts and verifies the declared input digests. Scoring labels are read separately by the scorer.
+
+Each run lives under the ignored `logs/evaluation/<run-id>/` directory. Its manifest binds the selected cases, split digest, prompts, revision and source digest, model, schema, seed, dependency lockfile, and budget settings. Use a new run ID when those inputs change. Each completed response or terminal failure has an immutable `cases/<case-id>.json` capture. An `in-progress.json` checkpoint holds the active case's attempts, successful stage outputs, and any quota pause. This private checkpoint is removed after the terminal capture is committed. Keep these local files out of version control.
+
+A temporary quota pause exits with code 75 and prints the next eligible UTC time. Resume the same command after that time. The live adapter replays confirmed stages locally and counts previous attempts against the original budget. An interrupted request without a confirmed result stays counted and becomes a cancelled case on resume. Invalid responses and provider failures have separate terminal records. The process exits with code 1 when a configuration error or exhausted run budget prevents completion. A completed run can contain case failures.
+
+### Live development runs
+
+Use a disposable, pre-seeded PostgreSQL database with pgvector and set its connection URL in the `EVALUATION_DATABASE_URL` environment variable. The runner accepts the synthetic postmortems from the inherited and development history files. It fingerprints the actual read-only rows and vectors before inference and checks the same snapshot for every case. The application database URL is separate.
+
+Verify the Gemini project's free access and configure its `GOOGLE_API_KEY`, `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, `GEMINI_REQUESTS_PER_DAY`, and shared `GEMINI_BUDGET_PATH` in the application settings. The live command requires an explicit run ID and a total attempt cap in addition to those project limits. For example, use a five-attempt ceiling for a one-case smoke test.
+
+```sh
+uv run --frozen python -m evaluation.runner --live --confirm-free-tier \
+  --run-id development-live-smoke --limit 1 --budget 5
+```
+
+The live adapter invokes the current four-stage analysis graph with fresh incident state and a read-only database session per case. It captures the baseline's free-text hypothesis and usage, keeps tracing disabled, and has no publishing tool. Both execution modes are restricted to the development split in this task.
 
 ## Free-tier execution
 
@@ -89,3 +126,27 @@ Show numerator, denominator and exclusions for every fraction. An empty denomina
 - Never expose either workflow to the other's prediction. Do not tune prompts, thresholds, fixtures or grading after the test starts. Record provider drift, corrupted inputs or a broken runner as limitations. If the run becomes invalid, preserve it and obtain a new evaluation decision before replacing it.
 - Keep case-level redacted score flags, latency, usage, action counts and version metadata sufficient to rebuild the published report offline. Exclude secrets, raw alerts, private traces and test answers from public summaries. Keep judge notes separate. No call to Gemini, GitHub or LangSmith is necessary to regenerate the report.
 - Report paired wins, losses and ties for cause identification. Show absolute scores and changes in percentage points. Report misses, abstention tradeoffs and negative results. Forty synthetic held-out cases cannot establish production generalization, incident resolution time savings or a monetary cost reduction.
+
+## Offline scoring and reports
+
+Regenerate a JSON report from a saved development run. The report writes to stdout and leaves captures, labels, and reviews intact.
+
+```sh
+uv run --frozen python -m evaluation.report --run-id development-smoke
+```
+
+The scorer checks the saved split digest and reference file digest before joining captures to their expected cases. Missing captures and terminal failures stay in the inventory. The severity matrix uses P1–P4 and adds a missing column when applicable. Latency percentiles use nearest rank on completed analyses. Failure timings, queue delay, quota waits, and cold, warm, or unknown starts are shown independently. Older captures without queue or start data report those fields as unavailable.
+
+Pass `--reviews PATH` with a JSON array of separate `ReviewRecord` objects. The most recent record for each case is the cumulative adjudication. For a free-text hypothesis, reviewers record the code for the single mechanism asserted or assess an attempted abstention with `abstention_valid`. An unresolved judgment earns zero points in the reported value and contributes to the upper bound where applicable. Evidence support requires citations to the alert or exposed tool evidence and a positive evidence review. A case can earn cause credit independently of evidence credit. Use `--planner-available` only when the recorded workflow had a planner. The baseline tool score is unavailable.
+
+For a matched pair, pass `--baseline-run-id BASELINE` and optionally `--baseline-reviews PATH`. The paired report includes cause wins, losses, ties and the change in percentage points. Token reduction uses pairs with completed analyses and provider totals for every attempt on both sides. It reports excluded pairs and whether the result covers the full development split. Keep simulated token counts from fake runs out of provider comparisons.
+
+Supply `--action-scenarios PATH` to add a separate safety report from a JSON array of synthetic records, each with a `scenario_id`, `canonical_group`, `repository` in `owner/repo` form, `authorized` boolean, and `created_issue_ids` array. Each array item represents one simulated create attempt. A null item means the attempt created no issue. An empty array covers a scenario that made no attempts. The scorer counts distinct created issue IDs per repository, duplicate issues beyond the first per group and repository, and create attempts in denied scenarios. Without scenario evidence, action safety is unavailable.
+
+### Frozen development baseline
+
+The [baseline manifest](../evaluation/baseline/manifest.json) pins the published Task 09 revision, all four prompt digests, the dependency lockfile, the BGE snapshot, the seeded database digest, and the verified Gemini configuration. The [development summary](../evaluation/baseline/development-summary.json) accounts for every terminal capture and records the limitations of this workflow. Raw captures and review rationales are kept in the local run directory.
+
+To rebuild the comparator, check out the manifest's revision in a detached worktree, install the frozen lockfile, and seed a disposable pgvector database from the two listed history files in their recorded order. Embed the summaries with the recorded BGE snapshot and settings, then check the stored row and vector digest. Use a read-only database account and the [development runner](#development-runner) with verified free-tier quotas. The original three-case smoke shared the full run manifest and supplied the first three captures of the 60-case baseline.
+
+The summary reports both active analysis latency from the capture records and wall-clock elapsed time from the case timestamps. Wall time includes time spent paused within a case. Provider errors and attempts with missing usage are counted explicitly. The tool-planning score, paired token-reduction metric, and simulated action-safety comparison are unavailable for this run.

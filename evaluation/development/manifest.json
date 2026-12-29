@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "dataset_version": "sentinel-development-v1",
+  "split": "development",
+  "cases": [
+    {
+      "case_id": "c-0c6e2f4a117b",
+      "family_id": "f-541bef2d06d5"
+    },
+    {
+      "case_id": "c-0e821fd6ee77",
+      "family_id": "f-9ac58a0ee818"
+    },
+    {
+      "case_id": "c-10908e5cd2b7",
+      "family_id": "f-c9757ff93e2f"
+    },
+    {
+      "case_id": "c-11bb054df791",
+      "family_id": "f-bb7c5d96a70d"
+    },
+    {
+      "case_id": "c-120e5c1c5ec5",
+      "family_id": "f-c43e9857d567"
+    },
+    {
+      "case_id": "c-14bee1644ba1",
+      "family_id": "f-5059fd6ffc70"
+    },
+    {
+      "case_id": "c-14d34843793a",
+      "family_id": "f-44db746eea27"
+    },
+    {
+      "case_id": "c-17febfaaa4bf",
+      "family_id": "f-cdc48534cbb1"
+    },
+    {
+      "case_id": "c-2290ebbe23ed",
+      "family_id": "f-cdc48534cbb1"
+    },
+    {
+      "case_id": "c-2404b19ce757",
+      "family_id": "f-44db746eea27"
+    },
+    {
+      "case_id": "c-29c233f6f89b",
+      "family_id": "f-7ff2ba2a9a84"
+    },
+    {
+      "case_id": "c-2a581f17d25c",
+      "family_id": "f-c43e9857d567"
+    },
+    {
+      "case_id": "c-2b201b87e1e9",
+      "family_id": "f-63bcc287128d"
+    },
+    {
+      "case_id": "c-2f1eb89528f0",
+      "family_id": "f-2a1b8367e0d2"
+    },
+    {
+      "case_id": "c-2f9c4a820619",
+      "family_id": "f-44db746eea27"
+    },
+    {
+      "case_id": "c-393765e33000",
+      "family_id": "f-9ac58a0ee818"
+    },
+    {
+      "case_id": "c-3ad881eb0517",
+      "family_id": "f-63bcc287128d"
+    },
+    {
+      "case_id": "c-3adbab0adb7c",
+      "family_id": "f-9fe3f59c542f"
+    },
+    {
+      "case_id": "c-4f80fdd4b5bb",
+      "family_id": "f-2a1b8367e0d2"
+    },
+    {
+      "case_id": "c-4fc2dd614ec0",
+      "family_id": "f-c43e9857d567"
+    },
+    {
+      "case_id": "c-54d3aeb2a024",
+      "family_id": "f-541bef2d06d5"
+    },
+    {
+      "case_id": "c-550e74be05c2",
+      "family_id": "f-9fe3f59c542f"
+    },
+    {
+      "case_id": "c-55223725fbbe",
+      "family_id": "f-f774f037598c"
+    },
+    {
+      "case_id": "c-6060bc49a2ce",
+      "family_id": "f-b0757d75208d"
+    },
+    {
+      "case_id": "c-6b594d629818",
+      "family_id": "f-63bcc287128d"
+    },
+    {
+      "case_id": "c-6cfecacfcb46",
+      "family_id": "f-b0757d75208d"
+    },
+    {
+      "case_id": "c-6db423c2b39b",
+      "family_id": "f-0b8cdafdd1a1"
+    },
+    {
+      "case_id": "c-6f79606e63be",
+      "family_id": "f-5059fd6ffc70"
+    },
+    {
+      "case_id": "c-72babe74272d",
+      "family_id": "f-44db746eea27"
+    },
+    {
+      "case_id": "c-76951c98ab86",
+      "family_id": "f-cdc48534cbb1"
+    },
+    {
+      "case_id": "c-7b19b244298c",
+      "family_id": "f-b0757d75208d"
+    },
+    {
+      "case_id": "c-7eff5b5326ad",
+      "family_id": "f-cdc48534cbb1"
+    },
+    {
+      "case_id": "c-838bfec0e1c4",
+      "family_id": "f-5059fd6ffc70"
+    },
+    {
+      "case_id": "c-923527b4a460",
+      "family_id": "f-541bef2d06d5"
+    },
+    {
+      "case_id": "c-97ea6e52c4f6",
+      "family_id": "f-c9757ff93e2f"
+    },
+    {
+      "case_id": "c-99c13290b0ec",
+      "family_id": "f-c9757ff93e2f"
+    },
+    {
+      "case_id": "c-9b6beca79d60",
+      "family_id": "f-7ff2ba2a9a84"
+    },
+    {
+      "case_id": "c-9e2e868058a3",
+      "family_id": "f-bb7c5d96a70d"
+    },
+    {
+      "case_id": "c-a080eb9e1a45",
+      "family_id": "f-9ac58a0ee818"
+    },
+    {
+      "case_id": "c-a14e8054df2f",
+      "family_id": "f-bb7c5d96a70d"
+    },
+    {
+      "case_id": "c-aaa9dcb3fda7",
+      "family_id": "f-0b8cdafdd1a1"
+    },
+    {
+      "case_id": "c-b0d488a7b388",
+      "family_id": "f-7ff2ba2a9a84"
+    },
+    {
+      "case_id": "c-b523c25b28be",
+      "family_id": "f-63bcc287128d"
+    },
+    {
+      "case_id": "c-b535de8cf219",
+      "family_id": "f-c9757ff93e2f"
+    },
+    {
+      "case_id": "c-b7423b204b9f",
+      "family_id": "f-9ac58a0ee818"
+    },
+    {
+      "case_id": "c-ba4fa4d9474e",
+      "family_id": "f-9fe3f59c542f"
+    },
+    {
+      "case_id": "c-bb9cc38d2712",
+      "family_id": "f-5059fd6ffc70"
+    },
+    {
+      "case_id": "c-c6a14c4cecb3",
+      "family_id": "f-bb7c5d96a70d"
+    },
+    {
+      "case_id": "c-ce237ea95734",
+      "family_id": "f-b0757d75208d"
+    },
+    {
+      "case_id": "c-d688afaee67c",
+      "family_id": "f-c43e9857d567"
+    },
+    {
+      "case_id": "c-e24f17729506",
+      "family_id": "f-f774f037598c"
+    },
+    {
+      "case_id": "c-e2dd9c64f3b2",
+      "family_id": "f-f774f037598c"
+    },
+    {
+      "case_id": "c-e2fa3964cb45",
+      "family_id": "f-7ff2ba2a9a84"
+    },
+    {
+      "case_id": "c-e3dce839090e",
+      "family_id": "f-0b8cdafdd1a1"
+    },
+    {
+      "case_id": "c-e9b84cfd9d54",
+      "family_id": "f-9fe3f59c542f"
+    },
+    {
+      "case_id": "c-ee78d5960d2d",
+      "family_id": "f-0b8cdafdd1a1"
+    },
+    {
+      "case_id": "c-f1dc79fe321a",
+      "family_id": "f-f774f037598c"
+    },
+    {
+      "case_id": "c-f3f5673f6f20",
+      "family_id": "f-2a1b8367e0d2"
+    },
+    {
+      "case_id": "c-f728b9ca7b26",
+      "family_id": "f-541bef2d06d5"
+    },
+    {
+      "case_id": "c-fef3f7d90f46",
+      "family_id": "f-2a1b8367e0d2"
+    }
+  ],
+  "digests": {
+    "alerts": "1b112059fe0ba24623ad3ac1a81b7c1ee7c51036f977ae43f6d9bb2d0deed53f",
+    "telemetry": "33216a8d54b44c5a781be2189989d9b4e59c73408db8e6f0d9c3485130db7a80",
+    "references": "0c3e9d7ecc9b393a63ce412f5cc9a35ce509f558fe1600577b892663610b5803"
+  }
+}

@@ -1,0 +1,402 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-62cd7770022a",
+    "incident_at": "2026-08-18T09:37:00Z",
+    "service": "tour-map-editor",
+    "environment": "prod",
+    "source": "workflow-audit",
+    "sanitized_log": "Map editor preview pauses for a subset of guides during scheduled thumbnail refresh.",
+    "observed_impact": "Guides keep editing and use static map previews. Published routes remain accessible."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-bbbd75e52d11",
+    "incident_at": "2026-06-20T05:09:00Z",
+    "service": "evacuation-roll",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "Every assembly station still sees people as unaccounted for immediately after successful check-ins.",
+    "observed_impact": "Command cannot certify evacuation status at any assembly point. There is no working secondary live roll."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-5aea9fe5d1e4",
+    "incident_at": "2026-08-10T09:14:00Z",
+    "service": "rescue-audio",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "Emergency calls in every rescue zone connect but never load a dispatch audio channel.",
+    "observed_impact": "All command desks lost their only two-way dispatch channel; no local alternative is active."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-90f95ff7f067",
+    "incident_at": "2026-07-04T00:06:00Z",
+    "service": "rail-command",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "Reconciliation refuses to release any outbound rail dispatch message after detecting earlier command IDs again.",
+    "observed_impact": "New departures across all hubs lack dispatch authorization. The safety hold leaves no alternate dispatch channel."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e176a821d218",
+    "incident_at": "2026-07-25T10:19:00Z",
+    "service": "grant-intake",
+    "environment": "prod-south",
+    "source": "operator-report",
+    "sanitized_log": "South-region agencies cannot reach the application submission hostname following a service activation.",
+    "observed_impact": "All south-region submissions are blocked. Staff in other regions can still submit forms."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-db98e6e66708",
+    "incident_at": "2026-08-17T17:07:00Z",
+    "service": "reading-room",
+    "environment": "prod",
+    "source": "workflow-audit",
+    "sanitized_log": "One optional bookmark lookup reports an unknown shelf even though the visitor sees the shelf label in a list.",
+    "observed_impact": "The visitor used the main catalogue without delay. No archival items or bookings were inaccessible."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f62db1b8ba11",
+    "incident_at": "2026-07-12T00:03:00Z",
+    "service": "water-notice",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "The public drinking-water alert portal shows the outage page for every district. The service by address still answers.",
+    "observed_impact": "All districts lost their only public notice channel during an active advisory."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d0f6359d47b8",
+    "incident_at": "2026-07-24T01:33:00Z",
+    "service": "patent-records",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "The assignment search rejects a registry term for offices that use a particular keyboard layout.",
+    "observed_impact": "Filings from those offices cannot be assigned. Offices with other layouts continue processing normally."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-02c338c10ff9",
+    "incident_at": "2026-07-17T12:09:00Z",
+    "service": "shipment-weigh",
+    "environment": "prod-north",
+    "source": "workflow-audit",
+    "sanitized_log": "Heavy manifests are refused before carrier booking with a reported negative total weight.",
+    "observed_impact": "The northern hub cannot book freight above the affected weight range. Smaller loads and other hubs still book."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b4a070c78bba",
+    "incident_at": "2026-08-17T07:12:00Z",
+    "service": "council-digest",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "Council summary scheduler recorded skip on its hourly publication. The schedule publishes only when a reviewed resolution exists. The signed review counter is zero for this complete window.",
+    "observed_impact": "No digest was due and earlier published decisions are available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-8f1313fb3fb8",
+    "incident_at": "2026-08-03T11:10:00Z",
+    "service": "conference-materials",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "A bookmark for a breakout-room slide deck eventually returns a browser redirect limit error.",
+    "observed_impact": "Attendees can open the same deck through the conference materials list. The issue affects one legacy bookmark route."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b8c215f53b3a",
+    "incident_at": "2026-08-10T15:17:00Z",
+    "service": "trail-permits",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "A newly saved trail permit did not appear in one inspector's searches for about a minute.",
+    "observed_impact": "The inspector used the signed receipt and the validation gate remained open. The permit subsequently appeared."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-817c671efd84",
+    "incident_at": "2026-06-05T20:21:00Z",
+    "service": "hearing-lobby",
+    "environment": "prod-west",
+    "source": "operator-report",
+    "sanitized_log": "Waiting-room passes for the west cluster return VALIDATION_WINDOW_ERROR.",
+    "observed_impact": "Remote hearing participants assigned to the west cluster cannot enter. East-cluster hearings and in-person attendance continue."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b074e1842e12",
+    "incident_at": "2026-06-26T07:25:00Z",
+    "service": "study-timeline",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "A learner sees the same optional practice note twice in a timeline.",
+    "observed_impact": "No course submissions or grading changed; one learner dismissed the second card."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3e11a3b120be",
+    "incident_at": "2026-08-27T15:15:00Z",
+    "service": "museum-guide",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "The audio tour hostname fails to open on a subset of loan devices.",
+    "observed_impact": "Visitors can scan a permanent alternate link to play the same tour. Loan devices near one kiosk are affected."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3424636925a4",
+    "incident_at": "2026-09-13T18:34:00Z",
+    "service": "ration-allocation",
+    "environment": "prod",
+    "source": "operator-report",
+    "sanitized_log": "Regional depots receive ALLOCATION_OUT_OF_RANGE on every distribution request after the overnight totals refresh.",
+    "observed_impact": "The statewide supply distribution system cannot authorize any release and the manual authorizer is unavailable."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b152e4dfe0df",
+    "incident_at": "2026-07-01T13:03:00Z",
+    "service": "resident-registry",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "The only resident ID verification flow rejects every registration by reporting that the mandatory attesting office is missing.",
+    "observed_impact": "Verification has stopped in all districts. Temporary attestations cannot be issued while the office lookup fails."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-285fe479e7b6",
+    "incident_at": "2026-08-13T08:56:00Z",
+    "service": "badge-clock",
+    "environment": "prod",
+    "source": "operator-report",
+    "sanitized_log": "A kiosk shows the door-open badge too early in one training hall.",
+    "observed_impact": "The hall uses manual check-in during the affected window. Entry works normally at the other halls."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b76cd817546a",
+    "incident_at": "2026-09-15T12:34:00Z",
+    "service": "garden-reminders",
+    "environment": "prod",
+    "source": "operator-report",
+    "sanitized_log": "A few garden maintenance reminders reappear after operators have marked them complete.",
+    "observed_impact": "Seven operators can dismiss the repeated reminders and find the correct status in the daily list."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ddbc6607515b",
+    "incident_at": "2026-09-25T16:34:00Z",
+    "service": "route-approval",
+    "environment": "prod",
+    "source": "workflow-audit",
+    "sanitized_log": "One routine route approval returned WINDOW_INVALID and worked on immediate resubmission.",
+    "observed_impact": "The supervisor saw one warning; no route was held and all driver assignments were delivered."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f5df64ca7a00",
+    "incident_at": "2026-07-19T08:32:00Z",
+    "service": "caption-preview",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "The time-sensitive caption preview stalls in a few authoring sessions while ordinary exports continue.",
+    "observed_impact": "The sessions can use a plain transcript preview or wait. Live caption delivery is normal."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-feaf6618068f",
+    "incident_at": "2026-07-11T13:48:00Z",
+    "service": "garden-sensors",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "One long-running humidity chart jumps backward after the nightly rollup.",
+    "observed_impact": "The legacy display is wrong for three greenhouse zones; the raw readings and printed daily summary remain available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-beff6cbd8608",
+    "incident_at": "2026-07-16T15:56:00Z",
+    "service": "rehearsal-booking",
+    "environment": "prod-east",
+    "source": "workflow-audit",
+    "sanitized_log": "Every venue booking attempt from the east portal returns the user to the previous URL repeatedly.",
+    "observed_impact": "The east portal's rescheduling workflow is blocked. West venue bookings still complete."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b3956cd5c7e0",
+    "incident_at": "2026-07-21T21:26:00Z",
+    "service": "lesson-board",
+    "environment": "prod",
+    "source": "operator-report",
+    "sanitized_log": "Large preview images in a satellite classroom load halfway then stall.",
+    "observed_impact": "In that classroom, students can download a compressed image or use the printed handout. Standard-size previews and other classrooms work."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7da67b7f69bb",
+    "incident_at": "2026-06-10T22:44:00Z",
+    "service": "oral-history",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "A few archive lookups miss when curators paste a visible collection name from transcripts.",
+    "observed_impact": "Curators can use accession numbers. The collection files and public browse path are available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-1448973deb52",
+    "incident_at": "2026-08-22T15:29:00Z",
+    "service": "civic-benefits",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "The eligibility panel continues to show the previous decision for one county after updates return success.",
+    "observed_impact": "County caseworkers cannot advance affected claims while the portal still shows the earlier decision. Other counties complete claims."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ea3f4e3ab687",
+    "incident_at": "2026-08-23T00:01:00Z",
+    "service": "workshop-help",
+    "environment": "prod-demo",
+    "source": "service-monitor",
+    "sanitized_log": "An optional help link bounced once to a login screen then returned to help on retry.",
+    "observed_impact": "Only a demonstration viewer saw the bounce. The session and exercises continued normally."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-08ad64d05466",
+    "incident_at": "2026-08-24T08:59:00Z",
+    "service": "loading-clearance",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "Urgent release checks at 12 loading bays stall while routine manifests continue.",
+    "observed_impact": "The affected bays cannot clear regulated cargo. Bays on another supervisor continue operating."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f705e92a427b",
+    "incident_at": "2026-07-17T17:21:00Z",
+    "service": "disaster-shelter",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "All browsers stop at TOO_MANY_REDIRECTS on the only live shelter assignment portal.",
+    "observed_impact": "Dispatch centers cannot look up bed assignments anywhere and have no working alternate portal."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-dd1fd922f5ac",
+    "incident_at": "2026-07-19T16:33:00Z",
+    "service": "studio-signal",
+    "environment": "sandbox",
+    "source": "service-monitor",
+    "sanitized_log": "A test waveform sample paused once during the lab upload demonstration.",
+    "observed_impact": "The next sample completed and no production work or course session was delayed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d69593e87e89",
+    "incident_at": "2026-07-08T16:02:00Z",
+    "service": "coast-siren",
+    "environment": "prod",
+    "source": "workflow-audit",
+    "sanitized_log": "No evacuation instructions reached any coastal receiver after emergency control commissioned a broadcast.",
+    "observed_impact": "All affected regions lack their only evacuation notice channel while the incident is active."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-73086bde6022",
+    "incident_at": "2026-09-20T23:01:00Z",
+    "service": "stage-receipts",
+    "environment": "prod",
+    "source": "operator-report",
+    "sanitized_log": "The volunteer rehearsal produced no closing receipt. The receipt system closes only windows with a settled deposit, and the completed rehearsal ledger lists no deposits. A settled control produced its receipt.",
+    "observed_impact": "The rehearsal was deposit-free. Live receipt flow and historical receipts are accessible."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-adfb7d15076f",
+    "incident_at": "2026-09-09T16:05:00Z",
+    "service": "customs-receipts",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "The document view shows a missing receipt after upload succeeds for one broker cohort.",
+    "observed_impact": "That broker cohort cannot submit final declarations. The majority cohort routes separately and can complete the workflow."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b8fb86d6d716",
+    "incident_at": "2026-06-15T11:51:00Z",
+    "service": "permit-verifier",
+    "environment": "prod-eu",
+    "source": "service-monitor",
+    "sanitized_log": "Every emergency movement permit fails verification with PROOF_NOT_YET_VALID.",
+    "observed_impact": "Field dispatch cannot issue or verify permits in any region and has no alternate channel."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d50474363ba1",
+    "incident_at": "2026-06-28T07:39:00Z",
+    "service": "voucher-balance",
+    "environment": "prod-eu",
+    "source": "transaction-probe",
+    "sanitized_log": "An audit guard pauses voucher usage for five partners after receiving previously reconciled movements.",
+    "observed_impact": "Customers at those partners cannot spend vouchers. Other partners and balance reads continue."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f4a8f4de59a6",
+    "incident_at": "2026-07-12T18:10:00Z",
+    "service": "radiograph-relay",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "Every emergency radiograph transfer stops after opening the stream. The receiver verifies the connection header.",
+    "observed_impact": "Emergency departments in all regions cannot send images for on-call review, and the backup image route is unavailable."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-74cfdae06d95",
+    "incident_at": "2026-06-04T08:51:00Z",
+    "service": "desk-directory",
+    "environment": "prod",
+    "source": "service-monitor",
+    "sanitized_log": "An optional floor-map hostname failed to resolve on one staff laptop during a move.",
+    "observed_impact": "No reservations were delayed. Staff opened the same plan from the building directory."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-37a65b9ce7ab",
+    "incident_at": "2026-08-10T15:41:00Z",
+    "service": "greenhouse-export",
+    "environment": "prod",
+    "source": "transaction-probe",
+    "sanitized_log": "The daily research export produced no object. The complete sampling window has zero sample rows, and the contract requires at least one sample before writing. A control window with samples exported.",
+    "observed_impact": "Researchers expected no output from the idle greenhouse on this date. Sample exports elsewhere arrived."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2acc11493b89",
+    "incident_at": "2026-09-10T01:01:00Z",
+    "service": "receipt-counter",
+    "environment": "prod-demo",
+    "source": "workflow-audit",
+    "sanitized_log": "A cumulative receipt counter briefly shows a negative value during a training exercise.",
+    "observed_impact": "Only the training display was affected. No operational totals or sales changed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b62ba59a2abd",
+    "incident_at": "2026-06-16T03:37:00Z",
+    "service": "coastal-reports",
+    "environment": "prod-coast",
+    "source": "transaction-probe",
+    "sanitized_log": "Telemetry archives sent by coastal survey stations disconnect during upload. Inland stations report normal completion.",
+    "observed_impact": "The coastal analysis team lacks telemetry from 18 stations this shift. Inland feeds and coastal manual summaries are available."
+  }
+]

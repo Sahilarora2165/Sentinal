@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "dataset_version": "sentinel-held-out-v1",
+  "split": "test",
+  "counts": {
+    "cases": 40,
+    "families": 10,
+    "diagnosable": 30,
+    "insufficient": 10,
+    "severity": {
+      "P1": 10,
+      "P2": 10,
+      "P3": 10,
+      "P4": 10
+    }
+  },
+  "cases": [
+    {
+      "case_id": "c-62cd7770022a",
+      "family_id": "f-d7f542405a06"
+    },
+    {
+      "case_id": "c-bbbd75e52d11",
+      "family_id": "f-cceca97852d1"
+    },
+    {
+      "case_id": "c-5aea9fe5d1e4",
+      "family_id": "f-d7f542405a06"
+    },
+    {
+      "case_id": "c-90f95ff7f067",
+      "family_id": "f-d81dc2268fe5"
+    },
+    {
+      "case_id": "c-e176a821d218",
+      "family_id": "f-62cec539f99a"
+    },
+    {
+      "case_id": "c-db98e6e66708",
+      "family_id": "f-2af514cabb0d"
+    },
+    {
+      "case_id": "c-f62db1b8ba11",
+      "family_id": "f-62cec539f99a"
+    },
+    {
+      "case_id": "c-d0f6359d47b8",
+      "family_id": "f-2af514cabb0d"
+    },
+    {
+      "case_id": "c-02c338c10ff9",
+      "family_id": "f-b626b9ad7199"
+    },
+    {
+      "case_id": "c-b4a070c78bba",
+      "family_id": "f-ba8cea372b6c"
+    },
+    {
+      "case_id": "c-8f1313fb3fb8",
+      "family_id": "f-919d2993d3f9"
+    },
+    {
+      "case_id": "c-b8c215f53b3a",
+      "family_id": "f-cceca97852d1"
+    },
+    {
+      "case_id": "c-817c671efd84",
+      "family_id": "f-b2f3272221b7"
+    },
+    {
+      "case_id": "c-b074e1842e12",
+      "family_id": "f-d81dc2268fe5"
+    },
+    {
+      "case_id": "c-3e11a3b120be",
+      "family_id": "f-62cec539f99a"
+    },
+    {
+      "case_id": "c-3424636925a4",
+      "family_id": "f-b626b9ad7199"
+    },
+    {
+      "case_id": "c-b152e4dfe0df",
+      "family_id": "f-2af514cabb0d"
+    },
+    {
+      "case_id": "c-285fe479e7b6",
+      "family_id": "f-b2f3272221b7"
+    },
+    {
+      "case_id": "c-b76cd817546a",
+      "family_id": "f-d81dc2268fe5"
+    },
+    {
+      "case_id": "c-ddbc6607515b",
+      "family_id": "f-b2f3272221b7"
+    },
+    {
+      "case_id": "c-f5df64ca7a00",
+      "family_id": "f-d7f542405a06"
+    },
+    {
+      "case_id": "c-feaf6618068f",
+      "family_id": "f-b626b9ad7199"
+    },
+    {
+      "case_id": "c-beff6cbd8608",
+      "family_id": "f-919d2993d3f9"
+    },
+    {
+      "case_id": "c-b3956cd5c7e0",
+      "family_id": "f-c7b11ebe9476"
+    },
+    {
+      "case_id": "c-7da67b7f69bb",
+      "family_id": "f-2af514cabb0d"
+    },
+    {
+      "case_id": "c-1448973deb52",
+      "family_id": "f-cceca97852d1"
+    },
+    {
+      "case_id": "c-ea3f4e3ab687",
+      "family_id": "f-919d2993d3f9"
+    },
+    {
+      "case_id": "c-08ad64d05466",
+      "family_id": "f-d7f542405a06"
+    },
+    {
+      "case_id": "c-f705e92a427b",
+      "family_id": "f-919d2993d3f9"
+    },
+    {
+      "case_id": "c-dd1fd922f5ac",
+      "family_id": "f-c7b11ebe9476"
+    },
+    {
+      "case_id": "c-d69593e87e89",
+      "family_id": "f-ba8cea372b6c"
+    },
+    {
+      "case_id": "c-73086bde6022",
+      "family_id": "f-ba8cea372b6c"
+    },
+    {
+      "case_id": "c-adfb7d15076f",
+      "family_id": "f-cceca97852d1"
+    },
+    {
+      "case_id": "c-b8fb86d6d716",
+      "family_id": "f-b2f3272221b7"
+    },
+    {
+      "case_id": "c-d50474363ba1",
+      "family_id": "f-d81dc2268fe5"
+    },
+    {
+      "case_id": "c-f4a8f4de59a6",
+      "family_id": "f-c7b11ebe9476"
+    },
+    {
+      "case_id": "c-74cfdae06d95",
+      "family_id": "f-62cec539f99a"
+    },
+    {
+      "case_id": "c-37a65b9ce7ab",
+      "family_id": "f-ba8cea372b6c"
+    },
+    {
+      "case_id": "c-2acc11493b89",
+      "family_id": "f-b626b9ad7199"
+    },
+    {
+      "case_id": "c-b62ba59a2abd",
+      "family_id": "f-c7b11ebe9476"
+    }
+  ],
+  "digests": {
+    "alerts": "1e7e3182db6fd0050f1bc0d8d56a5e03215a3ba861cae49dee8b9062afbfe333",
+    "telemetry": "254b375c4bef4a9cda64e8b2fa118ec63cc40b7c257bc4c9d0cd6babc408a065",
+    "references": "bc10a344cb13a6969e176f35e203a2cb199be2596bb2d94c1a78d923e269312d"
+  }
+}

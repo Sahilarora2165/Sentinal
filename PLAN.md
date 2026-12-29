@@ -109,37 +109,37 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 05 — Define a case and scoring contract
 
-- [ ] **Task 05.** Under `evaluation/` define separately validated incident inputs, telemetry, expected answers and run records. Follow [the case contract](docs/EVALUATION.md). Keep the existing eight extraction examples as smoke tests outside the 100.
+- [x] **Task 05.** Under `evaluation/` define separately validated incident inputs, telemetry, expected answers and run records. Follow [the case contract](docs/EVALUATION.md). Keep the existing eight extraction examples as smoke tests outside the 100.
 - **Decision.** Curated cases with categorical labels and acceptable alternatives permit deterministic evaluation. Substring matching rewards keyword dumps. A second LLM judge adds quota cost and inconsistent labels. Reserve blinded review for semantic questions. See [evaluation design][eval].
 - **Acceptance.** Tests reject duplicate IDs, unsupported priorities, unknown tools, missing evidence references, an abstention with a claimed cause and an expected label embedded in model input. An example round-trip preserves nulls, UTC timestamps and version fields.
 
 ### 06 — Assemble 60 development scenarios
 
-- [ ] **Task 06.** Create 15 independent failure families with four synthetic incidents each. Use small reviewed JSON fixtures, shared telemetry builders if needed and explicit case IDs. Include incident time, service, environment and impact. Provide unrelated telemetry and misleading historical matches.
+- [x] **Task 06.** Create 15 independent failure families with four synthetic incidents each. Use small reviewed JSON fixtures, shared telemetry builders if needed and explicit case IDs. Include incident time, service, environment and impact. Provide unrelated telemetry and misleading historical matches.
 - **Decision.** A small balanced suite is inspectable on a free quota. Copying postmortems into alerts leaks answers. Random variations of one template overstate generalization. Group by causal mechanism and scenario lineage using [grouped split principles][split].
 - **Acceptance.** Validate 60 unique cases, 45 diagnosable and 15 insufficient, with 15 per severity. Cover all three tools, multi-tool and no-tool cases, benign outcomes and missing telemetry. Independently review label consistency and record who or what reviewed it. No held-out files are needed to run development.
 
 ### 07 — Freeze 40 independent test cases
 
-- [ ] **Task 07.** Author ten additional families following the same rubric. Check overlap against the 60 development cases and the seed corpus before sealing. Store inputs and labels separately from development and publish a versioned manifest with counts and file digests.
+- [x] **Task 07.** Author ten additional families following the same rubric. Check overlap against the 60 development cases and the seed corpus before sealing. Store inputs and labels separately from development and publish a versioned manifest with counts and file digests.
 - **Decision.** A sealed, family-separated test set catches template memorization. A random row split can put siblings on both sides. A fixed small split avoids the cost of repeated live cross-validation. See [group separation][split].
 - **Acceptance.** At construction time validate 40 cases, 30 diagnosable and ten insufficient, ten per severity and zero family or near-copy overlap. After sealing, a development run succeeds with all test paths inaccessible. Ordinary CI never decodes them. Document whether the cases are public, synthetic and author-reviewed.
 
 ### 08 — Implement a resumable runner
 
-- [ ] **Task 08.** Add an offline-first runner and capture format under `evaluation/`. Default to development and fake inference. Require explicit live mode, a budget and a run ID. Write each completed case atomically in a local run directory. Use one isolated input and clean incident state per case.
+- [x] **Task 08.** Add an offline-first runner and capture format under `evaluation/`. Default to development and fake inference. Require explicit live mode, a budget and a run ID. Write each completed case atomically in a local run directory. Use one isolated input and clean incident state per case.
 - **Decision.** Local append-only results survive quota interruptions and avoid dependency on LangSmith datasets. An in-memory batch loses work. Automatic reruns after ambiguous API responses can duplicate usage. See [Gemini limits][limits] and [retry guidance][errors].
 - **Acceptance.** Interrupt a five-case fake run after two completions. Resume only the remaining three, preserving prior outputs and usage. Reject changed case, prompt, code or model manifests. Demonstrate that malformed results, provider errors and quota pauses are distinct. No GitHub tool is reachable.
 
 ### 09 — Implement the eight metric calculations
 
-- [ ] **Task 09.** Add an offline scorer and report generator under `evaluation/`. Implement all formulas in [the scoring table](docs/EVALUATION.md), a per-case decision record, a four-class confusion matrix, and a separate action-safety report. Fix the extraction evaluator so schema validity actually validates the output.
+- [x] **Task 09.** Add an offline scorer and report generator under `evaluation/`. Implement all formulas in [the scoring table](docs/EVALUATION.md), a per-case decision record, a four-class confusion matrix, and a separate action-safety report. Fix the extraction evaluator so schema validity actually validates the output.
 - **Decision.** Fixed-label [macro-F1][f1] keeps each severity visible. Overall accuracy can hide rare urgent errors. Separate evidence support from correctness and separate missing data from zero. Preserve the original capture when applying review decisions.
 - **Acceptance.** Hand-calculated tests cover a wrong priority, abstention on an answerable input, a correct but unsupported cause, an extra tool, missing usage, ties in p95 and zero denominators. A failed run cannot improve the score by disappearing. Regeneration is deterministic with no provider calls.
 
 ### 10 — Capture and freeze the baseline
 
-- [ ] **Task 10.** Freeze the four-stage workflow at the task 09 commit with task 02's write protection, task 03's common model and task 04's counters. Record the exact SHA, templates, dependency lock, database seed and configuration. Run a three-case development smoke, then a resumable 60-case baseline within quota. Reuse matching smoke captures.
+- [x] **Task 10.** Freeze the four-stage workflow at the task 09 commit with task 02's write protection, task 03's common model and task 04's counters. Record the exact SHA, templates, dependency lock, database seed and configuration. Run a three-case development smoke, then a resumable 60-case baseline within quota. Reuse matching smoke captures.
 - **Decision.** A pinned worktree preserves this comparator while the main code changes. A second permanent production graph creates maintenance overhead. This compares two complete workflows under the same model. It cannot isolate the effect of one tool. See [matched evaluation guidance][eval].
 - **Acceptance.** Rebuild the baseline from its published revision. Account for all 60 development cases, including failures. Publish only sanitized aggregate results and the manifest. Mark unsupported capabilities unavailable. No test-set inference, live issue call or reference label in a prompt. If quota runs out, resume the same run at the next available window.
 

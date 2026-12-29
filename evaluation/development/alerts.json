@@ -1,0 +1,602 @@
+[
+  {
+    "schema_version": 1,
+    "case_id": "c-0c6e2f4a117b",
+    "incident_at": "2026-05-18T12:29:00Z",
+    "service": "pdf-download",
+    "environment": "production-apac",
+    "source": "support-rollup",
+    "sanitized_log": "ArchiveDescriptorFailure — Document downloads fail for customers routed to older workers. Recently started workers still serve them.",
+    "observed_impact": "Downloading documents is blocked for a significant customer cohort. The create and upload workflows still work."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-0e821fd6ee77",
+    "incident_at": "2026-04-30T21:32:00Z",
+    "service": "availability-grid",
+    "environment": "production-apac",
+    "source": "edge-monitor",
+    "sanitized_log": "SchedulerComputeTimeout — Availability lookups time out in all booking regions, and offices cannot accept new reservations.",
+    "observed_impact": "The critical availability gate blocks reservation creation everywhere, with no alternative path."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-10908e5cd2b7",
+    "incident_at": "2026-02-19T16:57:00Z",
+    "service": "price-guarantee",
+    "environment": "production-eu",
+    "source": "support-rollup",
+    "sanitized_log": "QuoteTimeout — Checkout cannot guarantee quotes for international baskets because the pricing step times out.",
+    "observed_impact": "International checkout is blocked for a significant customer segment. Domestic checkout continues."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-11bb054df791",
+    "incident_at": "2026-05-14T22:03:00Z",
+    "service": "attachment-cache",
+    "environment": "production-eu",
+    "source": "synthetic-canary",
+    "sanitized_log": "EvictionWriteNotice — Some attachment previews have to reload without the local cache.",
+    "observed_impact": "All attachments remain readable and uploads work. A few previews are slower."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-120e5c1c5ec5",
+    "incident_at": "2026-02-09T05:52:00Z",
+    "service": "merchant-ledger",
+    "environment": "production-us",
+    "source": "edge-monitor",
+    "sanitized_log": "LedgerReadDeadline — Balance reads are exceeding the query deadline after the ledger switched to daily partitions.",
+    "observed_impact": "Every region is unable to fetch balances and submit settlements. Settlement processing is stopped."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-14bee1644ba1",
+    "incident_at": "2026-04-12T06:35:00Z",
+    "service": "badge-colors",
+    "environment": "production-apac",
+    "source": "synthetic-canary",
+    "sanitized_log": "ColorMismatchNotice — Several profile badges show an old-looking color after preferences were saved.",
+    "observed_impact": "The visual difference is minor and does not affect profiles, permissions, or saving."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-14d34843793a",
+    "incident_at": "2026-03-21T01:12:00Z",
+    "service": "register-intake",
+    "environment": "production-eu",
+    "source": "edge-monitor",
+    "sanitized_log": "WriteThrottleNotice — Every region gets HTTP 429 on the registration write endpoint shortly after the protected opening window starts.",
+    "observed_impact": "Critical registration intake is unavailable to all eligible users. Reads are healthy but no submission can complete."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-17febfaaa4bf",
+    "incident_at": "2026-03-11T14:07:00Z",
+    "service": "calendar-hints",
+    "environment": "production-us",
+    "source": "synthetic-canary",
+    "sanitized_log": "TimezoneDisplayNotice — A reminder tooltip shows UTC. A runtime snapshot reports tooltip_display_zone=UTC for a calendar whose team zone is Asia/Kolkata. Dispatch uses the team zone.",
+    "observed_impact": "Appointment delivery and dispatch times are correct. The discrepancy is confined to tooltip text."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2290ebbe23ed",
+    "incident_at": "2026-03-05T17:28:00Z",
+    "service": "booking-sign",
+    "environment": "production-us",
+    "source": "edge-monitor",
+    "sanitized_log": "RouteMapUnavailable — All reservations receive a route-not-found response after reaching the booking gateway.",
+    "observed_impact": "The critical reservation submission flow is unavailable to every customer."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2404b19ce757",
+    "incident_at": "2026-03-25T15:38:00Z",
+    "service": "map-layer",
+    "environment": "production-apac",
+    "source": "service-monitor",
+    "sanitized_log": "TileBurstDenied — One specialized map layer fails during rapid zoom in a few analyst workspaces.",
+    "observed_impact": "The analysts can continue using the base map or zooming more slowly. Other map workflows are healthy."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-29c233f6f89b",
+    "incident_at": "2026-05-26T16:21:00Z",
+    "service": "marketplace-offers",
+    "environment": "production-eu",
+    "source": "support-rollup",
+    "sanitized_log": "ListingUpdateAbort — Merchant repricing fails during concurrent inventory synchronization for one class of listings.",
+    "observed_impact": "A significant merchant cohort cannot update offers on time. Customers can still browse and buy other listings."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2a581f17d25c",
+    "incident_at": "2026-02-15T02:31:00Z",
+    "service": "workspace-access",
+    "environment": "production-us",
+    "source": "synthetic-canary",
+    "sanitized_log": "MembershipQuerySlow — Workspace invitations can be sent but the membership review list times out for large teams.",
+    "observed_impact": "Administrators at large accounts cannot approve access requests. Existing workspace access continues."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2b201b87e1e9",
+    "incident_at": "2026-02-05T15:26:00Z",
+    "service": "shipment-labeler",
+    "environment": "production-apac",
+    "source": "service-monitor",
+    "sanitized_log": "BorrowTimeout — A small number of bulk label previews timed out at the repository call.",
+    "observed_impact": "A few warehouse operators can print labels individually while batch preview is investigated."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2f1eb89528f0",
+    "incident_at": "2026-03-01T03:02:00Z",
+    "service": "print-studio",
+    "environment": "production-apac",
+    "source": "service-monitor",
+    "sanitized_log": "PreviewScaleMismatch — A label preview appears cropped for customers using one uncommon paper format.",
+    "observed_impact": "Printing remains available by selecting the standard preview layout. The issue affects a small group."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-2f9c4a820619",
+    "incident_at": "2026-03-23T08:25:00Z",
+    "service": "partner-billing",
+    "environment": "production-us",
+    "source": "support-rollup",
+    "sanitized_log": "ExportThrottle — A subset of partners receives HTTP 429 for billing exports after a client upgrade.",
+    "observed_impact": "The affected partners cannot retrieve invoices. Other partners can export successfully."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-393765e33000",
+    "incident_at": "2026-05-04T11:58:00Z",
+    "service": "preview-pdf",
+    "environment": "production-us",
+    "source": "service-monitor",
+    "sanitized_log": "PdfPreviewLag — Preview generation slows when a small group of users adds many pages with diagrams.",
+    "observed_impact": "Users can open the original file as a workaround. Downloads and plain-text previews continue."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3ad881eb0517",
+    "incident_at": "2026-02-03T08:13:00Z",
+    "service": "invoice-preview",
+    "environment": "production-us",
+    "source": "support-rollup",
+    "sanitized_log": "BorrowDeadline — Preview requests for the consolidated billing screen are timing out, but standard invoices still open.",
+    "observed_impact": "Corporate invoice previews are unavailable for one tenant cohort. Individual invoice generation and charging continue."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-3adbab0adb7c",
+    "incident_at": "2026-04-04T02:43:00Z",
+    "service": "digest-history",
+    "environment": "production-us",
+    "source": "synthetic-canary",
+    "sanitized_log": "ReceiptDelayNotice — A few retrospective digest receipts are delayed. The alert captures no worker or broker counters.",
+    "observed_impact": "The digests themselves have arrived. Only an optional receipt timestamp is late."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-4f80fdd4b5bb",
+    "incident_at": "2026-02-27T20:49:00Z",
+    "service": "export-workbench",
+    "environment": "production-us",
+    "source": "support-rollup",
+    "sanitized_log": "ArtifactWriteError — The scheduled export screen fails for customers routed to the new exporter cohort, while interactive reports still render.",
+    "observed_impact": "Scheduled reports are a key workflow for the affected cohort and cannot be downloaded."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-4fc2dd614ec0",
+    "incident_at": "2026-02-11T12:05:00Z",
+    "service": "venue-discovery",
+    "environment": "production-apac",
+    "source": "support-rollup",
+    "sanitized_log": "SearchPageTimeout — Nearby venue search fails for large city catalogs. Direct venue pages still load.",
+    "observed_impact": "Search is a key discovery workflow and is unusable for customers in the three largest cities."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-54d3aeb2a024",
+    "incident_at": "2026-05-16T05:16:00Z",
+    "service": "edge-stream",
+    "environment": "production-us",
+    "source": "edge-monitor",
+    "sanitized_log": "SocketAdmissionFailure — New edge connections fail everywhere even though link and backend checks are passing.",
+    "observed_impact": "The critical connection gateway cannot accept customers in any region and has no equivalent route."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-550e74be05c2",
+    "incident_at": "2026-04-02T19:30:00Z",
+    "service": "photo-catalog",
+    "environment": "production-eu",
+    "source": "service-monitor",
+    "sanitized_log": "ImageReviewLag — A small group of uploaded photos waits longer for review after a bulk import.",
+    "observed_impact": "Owners can continue with their existing catalog items. The delay is isolated to new photos in one collection."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-55223725fbbe",
+    "incident_at": "2026-04-28T14:19:00Z",
+    "service": "session-insights",
+    "environment": "production-us",
+    "source": "synthetic-canary",
+    "sanitized_log": "WorkerRestartNotice — One optional session analytics worker restarted after dropping a sampled histogram.",
+    "observed_impact": "User sessions and analytics ingestion remain available. One nonessential chart missed a sample."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6060bc49a2ce",
+    "incident_at": "2026-03-15T04:33:00Z",
+    "service": "catalog-access",
+    "environment": "production-eu",
+    "source": "support-rollup",
+    "sanitized_log": "ViewerWriteDenied — A read-only catalog member receives HTTP 403 on a metadata write. The write uses a viewer role. Reads and editor writes succeed.",
+    "observed_impact": "The authorized catalog workflows work, and the rejection is confined to a disallowed action."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6b594d629818",
+    "incident_at": "2026-02-01T01:00:00Z",
+    "service": "orders-journal",
+    "environment": "production-eu",
+    "source": "edge-monitor",
+    "sanitized_log": "AcquireWaitTimeout — Order confirmations are returning 503 after a two-second wait to borrow a database connection.",
+    "observed_impact": "Order confirmation is the critical write path. Requests from every region fail and no orders can be confirmed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6cfecacfcb46",
+    "incident_at": "2026-03-17T11:46:00Z",
+    "service": "parcel-status",
+    "environment": "production-us",
+    "source": "service-monitor",
+    "sanitized_log": "ExpiredLinkRejection — A tracking link that expired at 08:00 UTC returns HTTP 410 at 09:10 UTC. A replacement link resolves the same tracking record.",
+    "observed_impact": "The affected user can obtain a replacement link. Tracking works for valid links."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6db423c2b39b",
+    "incident_at": "2026-04-16T20:01:00Z",
+    "service": "home-ranking",
+    "environment": "production-us",
+    "source": "support-rollup",
+    "sanitized_log": "RankerReadOverload — The personalized home page returns an error for returning customers in one region. A static directory still loads.",
+    "observed_impact": "Personalized discovery is unavailable for a significant region, while other regions continue working."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-6f79606e63be",
+    "incident_at": "2026-04-08T16:09:00Z",
+    "service": "supplier-quote",
+    "environment": "production-eu",
+    "source": "support-rollup",
+    "sanitized_log": "QuoteRevisionMismatch — Supplier quote acceptance fails for customers in one currency region. Other quote regions succeed.",
+    "observed_impact": "Affected suppliers cannot complete a key quote workflow. Other suppliers continue normally."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-72babe74272d",
+    "incident_at": "2026-03-27T22:51:00Z",
+    "service": "avatar-fetch",
+    "environment": "production-eu",
+    "source": "synthetic-canary",
+    "sanitized_log": "OccasionalThrottle — A few optional avatar fetches return a gateway rejection during page refresh.",
+    "observed_impact": "Profiles and account actions are usable. Some decorative avatars show placeholders briefly."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-76951c98ab86",
+    "incident_at": "2026-03-09T07:54:00Z",
+    "service": "address-check",
+    "environment": "production-eu",
+    "source": "service-monitor",
+    "sanitized_log": "ProviderRouteNotice — Address validation intermittently falls back for a few postcode ranges.",
+    "observed_impact": "A small group can submit addresses by manual entry. Order submission and billing remain available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7b19b244298c",
+    "incident_at": "2026-03-13T21:20:00Z",
+    "service": "studio-import",
+    "environment": "preproduction",
+    "source": "edge-monitor",
+    "sanitized_log": "FileSizeNotice — A user gets HTTP 413 for a 33 MiB preview import. The documented maximum is 25 MiB. A 22 MiB control file imports successfully.",
+    "observed_impact": "There is no outage or material disruption. The same user can import a file within the limit."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-7eff5b5326ad",
+    "incident_at": "2026-03-07T00:41:00Z",
+    "service": "payroll-import",
+    "environment": "production-apac",
+    "source": "support-rollup",
+    "sanitized_log": "ColumnMapRejected — Payroll file import fails for one country's employer template. Other templates still import.",
+    "observed_impact": "Employers in the affected country cannot complete payroll upload before the cutoff."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-838bfec0e1c4",
+    "incident_at": "2026-04-10T23:22:00Z",
+    "service": "pickup-status",
+    "environment": "production-us",
+    "source": "service-monitor",
+    "sanitized_log": "PickupSlotMismatch — Some pickup screens show earlier slots than the authoritative reservation page.",
+    "observed_impact": "A few customers can use the reservation page to see their current slots. Pickup confirmations still work."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-923527b4a460",
+    "incident_at": "2026-05-22T02:55:00Z",
+    "service": "mail-preview",
+    "environment": "production-us",
+    "source": "synthetic-canary",
+    "sanitized_log": "AbortedPreviewHandleNotice — One optional mail preview occasionally waits for an available template reader.",
+    "observed_impact": "Opening the email directly works. A few preview tooltips are delayed without affecting sending."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-97ea6e52c4f6",
+    "incident_at": "2026-02-23T06:23:00Z",
+    "service": "stock-notifier",
+    "environment": "production-apac",
+    "source": "synthetic-canary",
+    "sanitized_log": "WebhookDeadline — Some low-stock notifications arrive late from the partner webhook path.",
+    "observed_impact": "A few stores receive notifications late and can still see stock levels in the dashboard."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-99c13290b0ec",
+    "incident_at": "2026-02-21T23:10:00Z",
+    "service": "media-poster",
+    "environment": "production-us",
+    "source": "service-monitor",
+    "sanitized_log": "ThumbnailDeadline — Thumbnail generation for imported videos sometimes fails while published videos play normally.",
+    "observed_impact": "A small import queue is delayed. Creators can attach a still image as a workaround."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-9b6beca79d60",
+    "incident_at": "2026-05-24T09:08:00Z",
+    "service": "payout-settle",
+    "environment": "production-apac",
+    "source": "edge-monitor",
+    "sanitized_log": "SettlementTransactionAbort — All settlement writers keep aborting at commit and payouts are pending across regions.",
+    "observed_impact": "The critical payout workflow is stopped for all customers and no alternative settlement processor is active."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-9e2e868058a3",
+    "incident_at": "2026-05-08T01:24:00Z",
+    "service": "receipt-ledger",
+    "environment": "production-eu",
+    "source": "edge-monitor",
+    "sanitized_log": "CommitWriteFailure — All payment receipt writes fail at the journal step and reconciliation has stopped.",
+    "observed_impact": "Receipt persistence is a critical payment workflow. No channel can safely record completed payments."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-a080eb9e1a45",
+    "incident_at": "2026-05-02T04:45:00Z",
+    "service": "catalog-translation",
+    "environment": "production-eu",
+    "source": "support-rollup",
+    "sanitized_log": "LocalizationDelay — Catalog publication times out for languages with large transliteration tables.",
+    "observed_impact": "Publishing localized catalogs is blocked for a major seller cohort. The default-language listing path remains available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-a14e8054df2f",
+    "incident_at": "2026-05-10T08:37:00Z",
+    "service": "file-archive",
+    "environment": "production-us",
+    "source": "support-rollup",
+    "sanitized_log": "ArchiveWriteDenied — Archive uploads fail for one region. Other regions still accept uploads and older objects can be read.",
+    "observed_impact": "Users in the affected region cannot complete the key document archive workflow."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-aaa9dcb3fda7",
+    "incident_at": "2026-04-18T03:14:00Z",
+    "service": "plan-widget",
+    "environment": "production-apac",
+    "source": "service-monitor",
+    "sanitized_log": "PlanWidgetDegraded — A small analytics widget intermittently shows a fallback immediately after its weekly update.",
+    "observed_impact": "A limited group can open the detail report as a workaround. The surrounding analytics pages remain usable."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b0d488a7b388",
+    "incident_at": "2026-05-30T06:47:00Z",
+    "service": "calendar-import",
+    "environment": "production-apac",
+    "source": "synthetic-canary",
+    "sanitized_log": "OptionalSyncLockNotice — An optional calendar mirror failed one synchronization cycle with a lock wait timeout.",
+    "observed_impact": "The primary calendar is intact and the mirror retries later. The one delayed sync has no material impact."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b523c25b28be",
+    "incident_at": "2026-02-07T22:39:00Z",
+    "service": "identity-sessions",
+    "environment": "production-eu",
+    "source": "synthetic-canary",
+    "sanitized_log": "SessionCreateWait — New sessions fail at the store checkout step. Existing sessions are still accepted by the edge.",
+    "observed_impact": "Users in every region are unable to sign in. The critical sign-in entry point has no substitute."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b535de8cf219",
+    "incident_at": "2026-02-17T09:44:00Z",
+    "service": "tender-router",
+    "environment": "production-apac",
+    "source": "edge-monitor",
+    "sanitized_log": "UpstreamDeadline — All payment attempts stall at the payment-network authorization step and return a gateway error.",
+    "observed_impact": "Payment authorization is unavailable across every checkout channel and region."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-b7423b204b9f",
+    "incident_at": "2026-05-06T18:11:00Z",
+    "service": "mail-composer",
+    "environment": "production-apac",
+    "source": "synthetic-canary",
+    "sanitized_log": "EditorHintDelay — A composing hint appears late for a few users during the office-hour peak.",
+    "observed_impact": "Message editing and sending work. Only an optional typing hint is delayed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ba4fa4d9474e",
+    "incident_at": "2026-03-29T05:04:00Z",
+    "service": "checkout-capture",
+    "environment": "production-us",
+    "source": "edge-monitor",
+    "sanitized_log": "CaptureDelayAlarm — Every checkout remains pending after order submission. The visible payment capture step does not complete.",
+    "observed_impact": "All customers are blocked from completing checkout across all regions."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-bb9cc38d2712",
+    "incident_at": "2026-04-06T09:56:00Z",
+    "service": "checkout-policy",
+    "environment": "production-apac",
+    "source": "edge-monitor",
+    "sanitized_log": "PolicyVersionMismatch — Customers everywhere cannot submit checkout forms because the displayed policy version is rejected when they confirm.",
+    "observed_impact": "The critical checkout submission flow is down across all regions."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-c6a14c4cecb3",
+    "incident_at": "2026-05-12T15:50:00Z",
+    "service": "event-replay",
+    "environment": "production-apac",
+    "source": "service-monitor",
+    "sanitized_log": "ReplayScratchWriteFailure — A few operators cannot export large debug replays. Live event processing is unaffected.",
+    "observed_impact": "Operators can fetch smaller ranges or use a different workspace. The issue is limited to large export jobs."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ce237ea95734",
+    "incident_at": "2026-03-19T18:59:00Z",
+    "service": "join-form",
+    "environment": "production-apac",
+    "source": "synthetic-canary",
+    "sanitized_log": "InvalidCodeNotice — An invite redemption returns HTTP 422. The alert has no denial reason, code age, or role context.",
+    "observed_impact": "One user can request a replacement invitation. Existing members and other signups are unaffected."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-d688afaee67c",
+    "incident_at": "2026-02-13T19:18:00Z",
+    "service": "claims-archive",
+    "environment": "production-eu",
+    "source": "service-monitor",
+    "sanitized_log": "StatementTimeout — One large archive export spent ten seconds in its fetch phase and reached the statement limit.",
+    "observed_impact": "A few claims analysts can still export weekly ranges as a workaround. Claim submission is healthy."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e24f17729506",
+    "incident_at": "2026-04-24T00:53:00Z",
+    "service": "report-render",
+    "environment": "production-apac",
+    "source": "support-rollup",
+    "sanitized_log": "RendererKilled — Customer reporting fails for large dashboards after workers restart mid-render.",
+    "observed_impact": "Large dashboards for several enterprise tenants are a blocked key workflow. Smaller reports finish."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e2dd9c64f3b2",
+    "incident_at": "2026-04-26T07:06:00Z",
+    "service": "mail-thumbnail",
+    "environment": "production-eu",
+    "source": "service-monitor",
+    "sanitized_log": "PreviewGcDelay — Image previews in one inbox view are slow, while opening the attachment directly works.",
+    "observed_impact": "A limited set of users experiences slower previews. Attachments and message delivery still work."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e2fa3964cb45",
+    "incident_at": "2026-05-28T23:34:00Z",
+    "service": "document-tags",
+    "environment": "production-us",
+    "source": "service-monitor",
+    "sanitized_log": "TagSaveRetry — Saving two tag edits at the same time sometimes aborts one edit. Sequential editing works.",
+    "observed_impact": "A few users can apply tag changes one at a time. Viewing and saving documents remain available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e3dce839090e",
+    "incident_at": "2026-04-14T13:48:00Z",
+    "service": "session-lookup",
+    "environment": "production-eu",
+    "source": "edge-monitor",
+    "sanitized_log": "SessionLookupOverload — Session validation now times out across every region when traffic reaches the session origin.",
+    "observed_impact": "All authenticated pages are blocked. Existing as well as new sessions cannot proceed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-e9b84cfd9d54",
+    "incident_at": "2026-03-31T12:17:00Z",
+    "service": "statement-mailer",
+    "environment": "production-apac",
+    "source": "support-rollup",
+    "sanitized_log": "BatchAgeAlarm — Statements for several large tenant groups are late while on-demand statements are still available.",
+    "observed_impact": "A key scheduled delivery workflow has missed its delivery window for the affected tenants."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-ee78d5960d2d",
+    "incident_at": "2026-04-20T10:27:00Z",
+    "service": "browse-suggestions",
+    "environment": "production-eu",
+    "source": "synthetic-canary",
+    "sanitized_log": "SuggestionDelayNotice — Browse suggestions are briefly absent for a few page loads after a routine refresh.",
+    "observed_impact": "Browsing, links, and search still work. Only the optional suggestion list is affected."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f1dc79fe321a",
+    "incident_at": "2026-04-22T17:40:00Z",
+    "service": "access-policy",
+    "environment": "production-us",
+    "source": "edge-monitor",
+    "sanitized_log": "WorkerExitLoop — Policy checks for all authenticated requests fail because new workers keep exiting.",
+    "observed_impact": "The critical authorization service is unavailable across all regions. Authenticated requests cannot proceed."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f3f5673f6f20",
+    "incident_at": "2026-02-25T13:36:00Z",
+    "service": "cart-command",
+    "environment": "production-eu",
+    "source": "edge-monitor",
+    "sanitized_log": "CommitContractError — Every cart update in all regions returns an internal error. No local traffic rule changed during the incident.",
+    "observed_impact": "The critical cart write path is down for all shoppers and there is no alternate checkout flow."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-f728b9ca7b26",
+    "incident_at": "2026-05-20T19:42:00Z",
+    "service": "widget-refresh",
+    "environment": "production-eu",
+    "source": "service-monitor",
+    "sanitized_log": "HandleCountNotice — Some dashboards are slow after repeated refreshes. Native statistics pages still load.",
+    "observed_impact": "A small group can use the statistics page as a workaround. Other dashboards and data ingestion remain available."
+  },
+  {
+    "schema_version": 1,
+    "case_id": "c-fef3f7d90f46",
+    "incident_at": "2026-03-03T10:15:00Z",
+    "service": "avatar-popup",
+    "environment": "preproduction",
+    "source": "synthetic-canary",
+    "sanitized_log": "PreviewThemeNotice — A handful of avatar previews briefly show the default tint after the evening release.",
+    "observed_impact": "Profile saving, display names, and final avatars work. The visual issue is minor."
+  }
+]

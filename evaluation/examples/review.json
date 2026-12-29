@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "run_id": "r-610e",
+  "case_id": "c-7f38d0",
+  "reviewer_type": "automated",
+  "rubric_version": "v1",
+  "reviewed_at": "2026-06-15T10:16:00Z",
+  "cause_code": "pool_exhaustion",
+  "evidence_supported": true,
+  "abstention_valid": null,
+  "next_step_acceptable": true,
+  "rationale": "The service log records a saturated pool and waiting callers.",
+  "disputed": false
+}

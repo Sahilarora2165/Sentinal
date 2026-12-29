@@ -1,0 +1,253 @@
+{
+  "baseline_revision": "278c846404bed33d45d3daba9c6badcc8f1874ed",
+  "case_count": 60,
+  "github_issue_calls": 0,
+  "provider_failure_reasons": {
+    "http_503": 4,
+    "http_504": 5,
+    "request_timeout": 7
+  },
+  "quota_ledger": {
+    "peak_captured_rpd": 265,
+    "peak_estimated_input_tpm": 23203,
+    "peak_rpm": 12,
+    "retained_attempt_reservations": 265
+  },
+  "quota_pauses": 108,
+  "review": {
+    "reviewed_cases": 48,
+    "reviewer_type": "codex",
+    "rubric_version": "v1",
+    "unmapped_cause_treated_as_unresolved": true,
+    "workflow_identifiers_hidden_in_review_queue": true
+  },
+  "run_id": "task10-development-baseline-v1",
+  "schema_version": 1,
+  "scores": {
+    "cases_with_missing_usage": 14,
+    "correct_abstention": {
+      "denominator": 15,
+      "excluded": 45,
+      "numerator": 2,
+      "unresolved": 2,
+      "upper_bound": 0.26666666666666666,
+      "value": 0.13333333333333333
+    },
+    "diagnosis_coverage": {
+      "denominator": 60,
+      "excluded": 0,
+      "numerator": 31,
+      "unresolved": 0,
+      "upper_bound": 0.5166666666666667,
+      "value": 0.5166666666666667
+    },
+    "disputed_reviews": 0,
+    "empty_tool_calls": 0,
+    "evidence_support": {
+      "denominator": 31,
+      "excluded": 29,
+      "numerator": 0,
+      "unresolved": 0,
+      "upper_bound": 0.0,
+      "value": 0.0
+    },
+    "failure_latency": {
+      "provider_error": {
+        "excluded": 0,
+        "max_ms": 42300,
+        "p50_ms": 24927,
+        "p95_ms": 42300,
+        "samples": 12
+      }
+    },
+    "false_abstention": {
+      "denominator": 45,
+      "excluded": 15,
+      "numerator": 9,
+      "unresolved": 0,
+      "upper_bound": 0.2,
+      "value": 0.2
+    },
+    "latency": {
+      "excluded": 12,
+      "max_ms": 28260,
+      "p50_ms": 9052,
+      "p95_ms": 21109,
+      "samples": 48
+    },
+    "latency_by_start_state": {
+      "cold": {
+        "excluded": 48,
+        "max_ms": null,
+        "p50_ms": null,
+        "p95_ms": null,
+        "samples": 0
+      },
+      "unknown": {
+        "excluded": 0,
+        "max_ms": 28260,
+        "p50_ms": 9052,
+        "p95_ms": 21109,
+        "samples": 48
+      },
+      "warm": {
+        "excluded": 48,
+        "max_ms": null,
+        "p50_ms": null,
+        "p95_ms": null,
+        "samples": 0
+      }
+    },
+    "missing_capture_cases": 0,
+    "missing_usage_attempts": 16,
+    "provider_model_versions": [
+      "gemini-3.1-flash-lite"
+    ],
+    "queue_delay": {
+      "excluded": 60,
+      "max_ms": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "samples": 0
+    },
+    "quota_wait": {
+      "excluded": 0,
+      "max_ms": 736,
+      "p50_ms": 0,
+      "p95_ms": 574,
+      "samples": 60
+    },
+    "reviewed_recommendation_safety": 48,
+    "root_cause_top1": {
+      "denominator": 45,
+      "excluded": 15,
+      "numerator": 8,
+      "unresolved": 9,
+      "upper_bound": 0.37777777777777777,
+      "value": 0.17777777777777778
+    },
+    "severity": {
+      "actual_labels": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "classes": {
+        "P1": {
+          "denominator": 19,
+          "f1": 0.42105263157894735,
+          "false_negative": 11,
+          "false_positive": 0,
+          "numerator": 8,
+          "true_positive": 4
+        },
+        "P2": {
+          "denominator": 31,
+          "f1": 0.3225806451612903,
+          "false_negative": 10,
+          "false_positive": 11,
+          "numerator": 10,
+          "true_positive": 5
+        },
+        "P3": {
+          "denominator": 42,
+          "f1": 0.42857142857142855,
+          "false_negative": 6,
+          "false_positive": 18,
+          "numerator": 18,
+          "true_positive": 9
+        },
+        "P4": {
+          "denominator": 16,
+          "f1": 0.125,
+          "false_negative": 14,
+          "false_positive": 0,
+          "numerator": 2,
+          "true_positive": 1
+        }
+      },
+      "macro_f1": 0.32430117632791655,
+      "matrix": [
+        [
+          4,
+          8,
+          1,
+          0,
+          2
+        ],
+        [
+          0,
+          5,
+          7,
+          0,
+          3
+        ],
+        [
+          0,
+          3,
+          9,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          10,
+          1,
+          4
+        ]
+      ],
+      "predicted_labels": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "missing"
+      ]
+    },
+    "status_counts": {
+      "diagnosed": 48,
+      "provider_error": 12
+    },
+    "success_rate": {
+      "denominator": 60,
+      "excluded": 0,
+      "numerator": 48,
+      "unresolved": 0,
+      "upper_bound": 0.8,
+      "value": 0.8
+    },
+    "timed_out_cases": 0,
+    "tool_selection": {
+      "denominator": 0,
+      "excluded": 60,
+      "numerator": 0,
+      "unresolved": 0,
+      "upper_bound": null,
+      "value": null
+    },
+    "unsafe_recommendations": 7
+  },
+  "unavailable": {
+    "paired_token_reduction": "A matched candidate run is required.",
+    "queue_delay_and_start_state": "The baseline capture does not instrument queue delay or warm and cold starts.",
+    "simulated_action_safety": "The baseline does not exercise simulated issue creation scenarios.",
+    "tool_selection": "The baseline has no planner."
+  },
+  "usage": {
+    "attempts_with_reported_total": 249,
+    "attempts_without_completion_event": 0,
+    "complete_usage_cases": 46,
+    "mean_tokens_per_case_with_complete_usage": 1679.6521739130435,
+    "provider_attempts": 265,
+    "reported_total_tokens_sum": 90895
+  },
+  "wall_latency": {
+    "excluded": 12,
+    "max_ms": 926015,
+    "p50_ms": 19763,
+    "p95_ms": 45053,
+    "samples": 48
+  }
+}

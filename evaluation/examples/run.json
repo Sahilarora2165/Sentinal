@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "run_id": "r-610e",
+  "split": "development",
+  "dataset_version": "example-v1",
+  "revision": "e5a92fd4bc8f32b6a06e7034256d15ff19f5a52e",
+  "model": "gemini-3.1-flash-lite",
+  "temperature": 0,
+  "environment": "offline-example",
+  "manifest_sha256": "2a647c943dc239010b2d46f9ab6aacfd5d5c5a2786617cb98af0f52a9ef2db4c",
+  "schema_sha256": "1379e9341ebd5b11b50569c3443072c54b972ec16a6f75b24a7de065ba13f803",
+  "seed_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "lockfile_sha256": "901b9ec2340500a962457c952802e9b45e74bab0182b3c190f6c326ce85bf102",
+  "started_at": "2026-06-15T10:15:00Z",
+  "finished_at": "2026-06-15T10:15:01Z",
+  "duration_ms": 1000,
+  "quota_wait_ms": 0,
+  "request_count": 1,
+  "attempts": [
+    {
+      "attempt": 1,
+      "stage": "root_cause",
+      "started_at": "2026-06-15T10:15:00Z",
+      "duration_ms": 650,
+      "status": "success",
+      "prompt_id": "sentinel-rootcause-analyzer-v1",
+      "prompt_sha256": "4c466ec11484b133f6fec6f4401907c0c20952436e4f0fc2419cb8f67aae324a",
+      "model_version": "gemini-3.1-flash-lite",
+      "retry_reason": null,
+      "usage": {
+        "input_tokens": 124,
+        "output_tokens": 32,
+        "thinking_tokens": null,
+        "total_tokens": 156
+      },
+      "schema_sha256": "9919eefe992b20f40aecd5a4845a0f85c6c1d6e3cf9956c4d49929a8f8dd9cd5"
+    }
+  ],
+  "prediction": {
+    "schema_version": 1,
+    "case_id": "c-7f38d0",
+    "status": "diagnosed",
+    "cause_code": "pool_exhaustion",
+    "hypothesis": "In-flight checkout transactions used the entire connection pool.",
+    "abstention_reason": null,
+    "severity": "P2",
+    "tool_actions": [
+      {
+        "tool": "search_logs",
+        "outcome": "ok",
+        "evidence_ids": [
+          "ev-a248"
+        ],
+        "duration_ms": 30
+      }
+    ],
+    "evidence_ids": [
+      "ev-a248"
+    ],
+    "recommendation": "Inspect the longest-running checkout transactions.",
+    "failure_code": null
+  }
+}

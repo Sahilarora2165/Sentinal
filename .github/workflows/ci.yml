@@ -4,7 +4,8 @@ on:
   push:
     branches: [main, dev]
   pull_request:
-    branches: [main, dev]
+    # Phase 2 initially targets the published Phase 1 branch.
+    branches: [main, dev, phase-1/safe-baseline]
 
 jobs:
   lint-and-check:
