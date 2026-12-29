@@ -1,0 +1,214 @@
+{
+  "boundaries": {
+    "evidence_citations": "unavailable",
+    "github_publishing": "disabled",
+    "input_split": "development",
+    "langsmith_tracing": "disabled",
+    "seed_session": "read-only repeatable read",
+    "tool_planner": "unavailable"
+  },
+  "case_capture_set_sha256": "67b4d0f7b5aa467ea9585bcf1204837b3bd7b2ca2f01cbc47baf65fa4c4171e0",
+  "hosted_quota": {
+    "checked_at_utc": "2026-12-29T13:15:24.517616+00:00",
+    "local_attempt_cap": 300,
+    "local_limits": {
+      "input_tpm": 200000,
+      "rpd": 400,
+      "rpm": 12
+    },
+    "model": "gemini-3.1-flash-lite",
+    "provider_limits": {
+      "input_tpm": 250000,
+      "rpd": 500,
+      "rpm": 15
+    },
+    "source": "Google AI Studio project rate-limit dashboard and masked API key listing",
+    "tier": "Free tier"
+  },
+  "provenance": {
+    "development_cases": 60,
+    "development_manifest_sha256": "4c4fce0f1f24bcdd42e4eb2ced9cd0cb9983903fefbd49a23b17dfc8d8ccf499",
+    "embedding": {
+      "device": "cpu",
+      "files_sha256": [
+        {
+          "path": "1_Pooling/config.json",
+          "sha256": "c9bef85e8bbf4b2eab4941b3fb62bd33f88686748b478f2e264d256472d9643b"
+        },
+        {
+          "path": "README.md",
+          "sha256": "fd29e6117a8c2bc83f8eafb73f261d35341702dcd95c9cc0b34f5be75afa8231"
+        },
+        {
+          "path": "config.json",
+          "sha256": "bc00af31a4a31b74040d73370aa83b62da34c90b75eb77bfa7db039d90abd591"
+        },
+        {
+          "path": "config_sentence_transformers.json",
+          "sha256": "940d5f50db195fa6e5e6a4f122c095f77880de259d74b14a65779ed48bdd7c56"
+        },
+        {
+          "path": "model.safetensors",
+          "sha256": "c7c1988aae201f80cf91a5dbbd5866409503b89dcaba877ca6dba7dd0a5167d7"
+        },
+        {
+          "path": "modules.json",
+          "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+        },
+        {
+          "path": "sentence_bert_config.json",
+          "sha256": "84e39fda68ccbff05bfa723ae9c0e70e23e2ec373b76e0f8c6e71af72a693cbf"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+        },
+        {
+          "path": "tokenizer.json",
+          "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "sha256": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+        },
+        {
+          "path": "vocab.txt",
+          "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+        }
+      ],
+      "model": "BAAI/bge-base-en-v1.5",
+      "normalize_embeddings": true,
+      "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+      "torch_threads": 1
+    },
+    "gemini": {
+      "case_deadline_seconds": 90,
+      "intended_run_attempt_cap": 300,
+      "max_attempts_per_case": 5,
+      "max_input_tokens": 4096,
+      "max_output_tokens": 1000,
+      "model": "gemini-3.1-flash-lite",
+      "request_deadline_seconds": 20,
+      "temperature": 0
+    },
+    "lockfile_sha256": "901b9ec2340500a962457c952802e9b45e74bab0182b3c190f6c326ce85bf102",
+    "platform": "Darwin arm64",
+    "prompt_file_sha256": "316dce40ef0ecd81032d208d177ff40fd71bcfe7399c353f3fc4169d21769895",
+    "prompt_templates": {
+      "sentinel-log-analyzer-v1": "63f7a01ac261bee13a74034fe1d9939173400242f52838916a5bd1254bda810d",
+      "sentinel-remediation-analyzer-v1": "a7e05978e8d9aa2b85b752394d542da51e7147dd41c32e2425fb2dd165c9fdb8",
+      "sentinel-rootcause-analyzer-v1": "4c466ec11484b133f6fec6f4401907c0c20952436e4f0fc2419cb8f67aae324a",
+      "sentinel-severity-analyzer-v1": "eb5e56a62c4a6a1c189a4b9e2e833f050a8f6e1be715ccf123488c054fc6b800"
+    },
+    "python": "3.11.14",
+    "revision": "278c846404bed33d45d3daba9c6badcc8f1874ed",
+    "seed": {
+      "database_snapshot_sha256": "03539d39ada54381399893bd7f7ea332de350c5d91c0e7c3b8c8e403e1df1a78",
+      "pgvector": "0.8.2",
+      "postgresql": "18.3 (Homebrew)",
+      "rows": 30,
+      "source_order": [
+        "postmortems.json",
+        "evaluation/development/postmortems.json"
+      ],
+      "source_sha256": {
+        "evaluation/development/postmortems.json": "1a03c40b0a99c1403fab25cfcc82b4256d76e38ce3e8b1a65e31efc1442b84fd",
+        "postmortems.json": "31c8207a1fcf3063ca6baa155dd0a1fa3558f841ff1e642c300e5fa8287d91c2"
+      }
+    },
+    "source_sha256": "bb174973574c042d2e4c4e05bc3ab6d6547dbd58d67d1b4d5f89b6e6528a3390"
+  },
+  "review_sha256": "8585f0ebae675d66e18178885de48f38d9d2d3a335953683153e9ff31ead803f",
+  "run_manifest": {
+    "budget": 300,
+    "case_ids": [
+      "c-0c6e2f4a117b",
+      "c-0e821fd6ee77",
+      "c-10908e5cd2b7",
+      "c-11bb054df791",
+      "c-120e5c1c5ec5",
+      "c-14bee1644ba1",
+      "c-14d34843793a",
+      "c-17febfaaa4bf",
+      "c-2290ebbe23ed",
+      "c-2404b19ce757",
+      "c-29c233f6f89b",
+      "c-2a581f17d25c",
+      "c-2b201b87e1e9",
+      "c-2f1eb89528f0",
+      "c-2f9c4a820619",
+      "c-393765e33000",
+      "c-3ad881eb0517",
+      "c-3adbab0adb7c",
+      "c-4f80fdd4b5bb",
+      "c-4fc2dd614ec0",
+      "c-54d3aeb2a024",
+      "c-550e74be05c2",
+      "c-55223725fbbe",
+      "c-6060bc49a2ce",
+      "c-6b594d629818",
+      "c-6cfecacfcb46",
+      "c-6db423c2b39b",
+      "c-6f79606e63be",
+      "c-72babe74272d",
+      "c-76951c98ab86",
+      "c-7b19b244298c",
+      "c-7eff5b5326ad",
+      "c-838bfec0e1c4",
+      "c-923527b4a460",
+      "c-97ea6e52c4f6",
+      "c-99c13290b0ec",
+      "c-9b6beca79d60",
+      "c-9e2e868058a3",
+      "c-a080eb9e1a45",
+      "c-a14e8054df2f",
+      "c-aaa9dcb3fda7",
+      "c-b0d488a7b388",
+      "c-b523c25b28be",
+      "c-b535de8cf219",
+      "c-b7423b204b9f",
+      "c-ba4fa4d9474e",
+      "c-bb9cc38d2712",
+      "c-c6a14c4cecb3",
+      "c-ce237ea95734",
+      "c-d688afaee67c",
+      "c-e24f17729506",
+      "c-e2dd9c64f3b2",
+      "c-e2fa3964cb45",
+      "c-e3dce839090e",
+      "c-e9b84cfd9d54",
+      "c-ee78d5960d2d",
+      "c-f1dc79fe321a",
+      "c-f3f5673f6f20",
+      "c-f728b9ca7b26",
+      "c-fef3f7d90f46"
+    ],
+    "dataset_version": "sentinel-development-v1",
+    "environment": "gemini-postgresql",
+    "lockfile_sha256": "901b9ec2340500a962457c952802e9b45e74bab0182b3c190f6c326ce85bf102",
+    "manifest_sha256": "4c4fce0f1f24bcdd42e4eb2ced9cd0cb9983903fefbd49a23b17dfc8d8ccf499",
+    "mode": "live",
+    "model": "gemini-3.1-flash-lite",
+    "prompt_sha256": "316dce40ef0ecd81032d208d177ff40fd71bcfe7399c353f3fc4169d21769895",
+    "quota_limits": [
+      12,
+      200000,
+      400
+    ],
+    "revision": "278c846404bed33d45d3daba9c6badcc8f1874ed",
+    "run_id": "task10-development-baseline-v1",
+    "schema_sha256": "e6e8ed0a47fe7271669b82c87dff63c2304c01f3a5d4481c574b3b17f18c9b97",
+    "schema_version": 1,
+    "seed_sha256": "03539d39ada54381399893bd7f7ea332de350c5d91c0e7c3b8c8e403e1df1a78",
+    "source_sha256": "bb174973574c042d2e4c4e05bc3ab6d6547dbd58d67d1b4d5f89b6e6528a3390",
+    "split": "development",
+    "temperature": 0.0
+  },
+  "schema_version": 1,
+  "smoke": {
+    "capture_set_sha256": "026f079e15d5416722d738fc0cd65d350bbcb285dcda78aba60e39dd57ed9764",
+    "request_count": 14,
+    "reused_byte_for_byte": true,
+    "terminal_cases": 3
+  }
+}

@@ -139,7 +139,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 10 — Capture and freeze the baseline
 
-- [ ] **Task 10.** Freeze the four-stage workflow at the task 09 commit with task 02's write protection, task 03's common model and task 04's counters. Record the exact SHA, templates, dependency lock, database seed and configuration. Run a three-case development smoke, then a resumable 60-case baseline within quota. Reuse matching smoke captures.
+- [x] **Task 10.** Freeze the four-stage workflow at the task 09 commit with task 02's write protection, task 03's common model and task 04's counters. Record the exact SHA, templates, dependency lock, database seed and configuration. Run a three-case development smoke, then a resumable 60-case baseline within quota. Reuse matching smoke captures.
 - **Decision.** A pinned worktree preserves this comparator while the main code changes. A second permanent production graph creates maintenance overhead. This compares two complete workflows under the same model. It cannot isolate the effect of one tool. See [matched evaluation guidance][eval].
 - **Acceptance.** Rebuild the baseline from its published revision. Account for all 60 development cases, including failures. Publish only sanitized aggregate results and the manifest. Mark unsupported capabilities unavailable. No test-set inference, live issue call or reference label in a prompt. If quota runs out, resume the same run at the next available window.
 
