@@ -17,6 +17,10 @@ class IIncidentProcessInterface(ABC):
         pass
 
     @abstractmethod
+    async def retry_failed_job(self, incident_id: int) -> bool | None:
+        pass
+
+    @abstractmethod
     async def save_processed_incident(
         self,
         raw: RawIncident,

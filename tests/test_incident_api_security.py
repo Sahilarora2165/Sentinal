@@ -467,3 +467,15 @@ async def test_process_accepts_job_and_returns_status_url(api):
         "parsed_incident_id": None,
     }
     process_repo.get_job_status.assert_awaited_once_with(1, enqueue=True)
+
+
+async def test_reviewer_retry_requeues_recoverable_job(api):
+    client, _, process_repo = api
+    process_repo.retry_failed_job.return_value = True
+
+    result = await client.post(f"{INCIDENT}/1/retry", headers=REVIEW_HEADER)
+
+    assert result.status_code == 202
+    assert result.headers["Location"] == STATUS
+    assert result.json()["status"] == "queued"
+    process_repo.retry_failed_job.assert_awaited_once_with(1)

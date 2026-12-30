@@ -112,3 +112,24 @@ async def get_incident_status(
 ) -> IncidentJobResponse:
     job = await service.get_job_status(incident_id)
     return _job_response(incident_id, job, request, response)
+
+
+@router.post(
+    "/incident/{incident_id}/retry",
+    status_code=202,
+    responses={
+        404: {"description": "Raw incident not found"},
+        409: {"description": "Incident is not eligible for retry"},
+    },
+    dependencies=[Depends(authorize_processing)],
+)
+async def retry_incident(
+    incident_id: int,
+    request: Request,
+    response: Response,
+    service: IncidentProcessService = Depends(get_incident_process_service),
+) -> IncidentJobResponse:
+    await service.retry_failed_job(incident_id)
+    result = _job_response(incident_id, ("queued", None), request, response)
+    response.headers["Location"] = result.status_url
+    return result

@@ -165,7 +165,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 14 — Run and recover a serial worker
 
-- [ ] **Task 14.** Add one worker entry point under `app/`. Claim the oldest eligible row with `FOR UPDATE SKIP LOCKED`, commit the lease, run analysis outside the claim transaction and conditionally finalize using the claim ID. Use short independent database sessions for retrieval and saves. Persist budget reservations before live attempts. Add an authenticated retry for recoverable failures.
+- [x] **Task 14.** Add one worker entry point under `app/`. Claim the oldest eligible row with `FOR UPDATE SKIP LOCKED`, commit the lease, run analysis outside the claim transaction and conditionally finalize using the claim ID. Use short independent database sessions for retrieval and saves. Persist budget reservations before live attempts. Add an authenticated retry for recoverable failures.
 - **Decision.** Use one serial consumer with a 120-second lease, a 90-second active execution deadline and at most one recovery claim. Defer longer quota waits with a next-eligible timestamp. Track deferrals separately from failures. An open database transaction across inference ties up connections. See [queue locking][jobs] and [SQLAlchemy session isolation][db].
 - **Acceptance.** Two competing workers cannot finalize the same job. Kill the owner, advance the clock and verify lease recovery. A stale owner cannot overwrite results. A crash never resets the five-call limit. A quota pause preserves progress or stops at the budget. A permanent error cannot loop. Injected save failure leaves no partial findings.
 

@@ -12,7 +12,7 @@ from functools import cache
 from hashlib import sha256
 from random import uniform
 from time import monotonic, time
-from typing import Any, TypeVar
+from typing import Any, Protocol, TypedDict, TypeVar
 from uuid import uuid4
 
 import httpx
@@ -32,6 +32,7 @@ from app.core.exception import (
     LLMInvocationError,
     LLMQuotaError,
     LLMResponseValidationError,
+    LLMTransientError,
 )
 from app.core.redaction import redact_text
 from app.core.settings import settings
@@ -46,6 +47,19 @@ REQUEST_DEADLINE = 20.0
 JOB_DEADLINE = 90.0
 
 
+class GeminiStageCheckpoint(TypedDict):
+    signature: str
+    output: dict[str, Any]
+
+
+class GeminiJobJournal(Protocol):
+    checkpoints: list[GeminiStageCheckpoint]
+
+    async def reserve_attempt(self, retry_used: bool) -> None: ...
+
+    async def save_stage(self, checkpoint: GeminiStageCheckpoint) -> None: ...
+
+
 @dataclass
 class _Job:
     run_id: str
@@ -55,6 +69,8 @@ class _Job:
     attempts: int = 0
     retry_used: bool = False
     resume_retry_reason: str | None = None
+    journal: GeminiJobJournal | None = None
+    stage_index: int = 0
 
 
 @dataclass(frozen=True)
@@ -162,14 +178,20 @@ class GeminiInvoker:
         prior_attempts: int = 0,
         retry_used: bool = False,
         resume_retry_reason: str | None = None,
+        journal: GeminiJobJournal | None = None,
     ) -> Iterator[None]:
         state = self._new_job(incident_id, min(max_attempts, MAX_JOB_ATTEMPTS))
         state.attempts = prior_attempts
         state.retry_used = retry_used
         state.resume_retry_reason = resume_retry_reason
+        state.journal = journal
         token = self._job.set(state)
         try:
             yield
+            if journal is not None and state.stage_index != len(journal.checkpoints):
+                raise LLMResponseValidationError(
+                    "Saved analysis stages were not replayed"
+                )
         finally:
             self._job.reset(token)
 
@@ -241,6 +263,38 @@ class GeminiInvoker:
             estimated_input_tokens=estimate,
             truncated_history=truncated,
         )
+        journal = job.journal
+        signature = ""
+        if journal is not None:
+            signature = _digest(
+                _json(
+                    [
+                        stage,
+                        llm.model,
+                        llm.temperature,
+                        llm.max_output_tokens,
+                        event.prompt_sha256,
+                        event.schema_sha256,
+                        system,
+                        human,
+                    ]
+                )
+            )
+            if job.stage_index < len(journal.checkpoints):
+                saved = journal.checkpoints[job.stage_index]
+                if saved["signature"] != signature:
+                    raise LLMResponseValidationError(
+                        "Saved analysis stage inputs changed"
+                    )
+                try:
+                    response = schema.model_validate(saved["output"])
+                except ValidationError:
+                    raise LLMResponseValidationError(
+                        "Saved analysis stage is invalid"
+                    ) from None
+                job.stage_index += 1
+                return response
+
         if not self.quota.limits.configured:
             self._record(replace(event, reason="quota_unconfigured"), job)
             raise LLMBudgetError("Gemini request and token budgets must be configured")
@@ -252,9 +306,12 @@ class GeminiInvoker:
         retry_reason, job.resume_retry_reason = job.resume_retry_reason, None
         while True:
             try:
-                return await self._attempt(
+                response = await self._attempt(
                     llm, request, schema, job, replace(event, retry_reason=retry_reason)
                 )
+            except LLMQuotaError as pause:
+                pause.retry_pending = retry_reason is not None
+                raise
             except _TransientFailure as failure:
                 wait = max(0.0, failure.retry_at - self._wall())
                 if (
@@ -266,6 +323,16 @@ class GeminiInvoker:
                 job.retry_used = True
                 retry_reason = failure.reason
                 await self._sleep(wait)
+            else:
+                if journal is not None:
+                    output = {
+                        key: redact_text(value) if isinstance(value, str) else value
+                        for key, value in response.model_dump(mode="json").items()
+                    }
+                    response = schema.model_validate(output)
+                    await journal.save_stage({"signature": signature, "output": output})
+                    job.stage_index += 1
+                return response
 
     async def _attempt(
         self,
@@ -299,6 +366,9 @@ class GeminiInvoker:
                     )
                     self._record(event, job)
                     raise LLMQuotaError(retry_at)
+
+                if job.journal is not None:
+                    await job.journal.reserve_attempt(job.retry_used)
 
                 job.attempts += 1
                 event.attempt = job.attempts
@@ -366,7 +436,7 @@ class GeminiInvoker:
             raise _TransientFailure(
                 "request_timeout",
                 self._wall() + delay,
-                LLMInvocationError("Gemini request timed out"),
+                LLMTransientError("Gemini request timed out"),
             ) from None
         except APIError as error:
             event.status = "provider_error"
@@ -382,9 +452,9 @@ class GeminiInvoker:
             self.quota.defer_until(retry_at)
             event.quota_wait_ms = round((retry_at - now) * 1000)
             public_error = (
-                LLMQuotaError(retry_at)
+                LLMQuotaError(retry_at, provider_attempt=True)
                 if error.code == 429
-                else LLMInvocationError("Gemini is temporarily unavailable")
+                else LLMTransientError("Gemini is temporarily unavailable")
             )
             raise _TransientFailure(event.reason, retry_at, public_error) from None
         except asyncio.CancelledError:

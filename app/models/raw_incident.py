@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -10,6 +11,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -35,6 +37,10 @@ class RawIncident(Base):
             name="ck_raw_incidents_job_counters",
         ),
         CheckConstraint(
+            "deferral_count >= 0 AND request_budget_used <= 5",
+            name="ck_raw_incidents_worker_counters",
+        ),
+        CheckConstraint(
             "failure_code ~ '^[a-z][a-z0-9_]{0,63}$'",
             name="ck_raw_incidents_failure_code",
         ),
@@ -55,3 +61,8 @@ class RawIncident(Base):
     attempt_count: Mapped[int] = mapped_column(server_default=text("0"))
     request_budget_used: Mapped[int] = mapped_column(server_default=text("0"))
     failure_code: Mapped[str | None] = mapped_column(String(64))
+    deferral_count: Mapped[int] = mapped_column(server_default=text("0"))
+    provider_retry_used: Mapped[bool] = mapped_column(server_default=text("false"))
+    stage_checkpoints: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )

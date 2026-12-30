@@ -1,6 +1,7 @@
+import asyncio
 from typing import Any, Dict, Optional
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.constant import Constants
 from app.core.enums import ModelType
@@ -20,11 +21,16 @@ from app.service.retrieval_service import RetrievalService
 
 
 class RootCauseAgent:
-    def __init__(self, db: AsyncSession, embedding_service: EmbeddingService):
+    def __init__(
+        self,
+        db: AsyncSession | async_sessionmaker[AsyncSession],
+        embedding_service: EmbeddingService,
+    ):
         try:
             self.llm = LLMFactory.create(ModelType.REASONING)
             self.prompt = PromptRegistry()
             self.embedding_service = embedding_service
+            self.offload_embedding = isinstance(db, async_sessionmaker)
             self.retrieval_service = RetrievalService(db)
         except LLMInitializationError:
             raise
@@ -45,7 +51,11 @@ class RootCauseAgent:
     ) -> Dict[str, Any]:
         query_text = f"{error_type or ''} in {service_name or ''}: {stack_trace or ''}"
         try:
-            query_embedding = self.embedding_service.embed_text(query_text)
+            query_embedding = (
+                await asyncio.to_thread(self.embedding_service.embed_text, query_text)
+                if self.offload_embedding
+                else self.embedding_service.embed_text(query_text)
+            )
         except SentinelException:
             raise
         except Exception as e:
