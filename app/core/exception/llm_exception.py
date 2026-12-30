@@ -19,6 +19,10 @@ class LLMInvocationError(SentinelException):
         )
 
 
+class LLMTransientError(LLMInvocationError):
+    pass
+
+
 class LLMResponseValidationError(SentinelException):
     def __init__(self, message: str = "Invalid structured LLM response"):
         super().__init__(message, code="LLM_RESPONSE_VALIDATION_ERROR", status_code=502)
@@ -47,9 +51,15 @@ class LLMBudgetError(SentinelException):
         super().__init__(message, code="LLM_BUDGET_ERROR", status_code=503)
 
 
+class AnalysisTimeout(LLMBudgetError):
+    pass
+
+
 class LLMQuotaError(SentinelException):
-    def __init__(self, retry_at: float):
+    def __init__(self, retry_at: float, *, provider_attempt: bool = False):
         self.retry_at = retry_at
+        self.provider_attempt = provider_attempt
+        self.retry_pending = False
         super().__init__(
             "Gemini request quota is paused",
             code="LLM_QUOTA_PAUSED",

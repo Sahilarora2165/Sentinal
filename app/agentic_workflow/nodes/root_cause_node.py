@@ -1,7 +1,8 @@
+import asyncio
 from typing import Any, Dict
 
 from langchain_core.runnables import RunnableConfig
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agentic_workflow.agents.root_cause_agent import RootCauseAgent
 from app.agentic_workflow.nodes.base_node import BaseNode
@@ -11,7 +12,7 @@ from app.service.embedding_service import get_embedding_service
 
 
 class RootCauseNode(BaseNode):
-    """Dedicated node — needs a per-request DB session and computes derived inputs,
+    """Dedicated node — retrieves postmortems and computes derived inputs,
     so it can't use the generic AgentNode."""
 
     async def __call__(
@@ -19,13 +20,18 @@ class RootCauseNode(BaseNode):
     ) -> Dict[str, Any]:
         try:
             configurable: Any = config.get("configurable") or {}
-            db: AsyncSession = configurable.get("db")
+            db: AsyncSession | async_sessionmaker[AsyncSession] = configurable.get("db")
 
             previous_retries = state.get("root_cause_retry_count")
             broad_retrieval = previous_retries is not None
             retry_count = 0 if previous_retries is None else previous_retries + 1
 
-            agent = RootCauseAgent(db=db, embedding_service=get_embedding_service())
+            embedding_service = (
+                await asyncio.to_thread(get_embedding_service)
+                if isinstance(db, async_sessionmaker)
+                else get_embedding_service()
+            )
+            agent = RootCauseAgent(db=db, embedding_service=embedding_service)
             result = await agent.analyze_root_cause(
                 service_name=state.get("service_name"),
                 error_type=state.get("error_type"),

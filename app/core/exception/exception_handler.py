@@ -1,43 +1,33 @@
-import traceback
 from datetime import UTC, datetime
 from email.utils import formatdate
-from typing import Any, Dict, cast
+from typing import cast
 
 from fastapi import Request
-from fastapi.exceptions import HTTPException as FastAPIHTTPException
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from app.core.exception.base_exception import SentinelException
 from app.core.exception.llm_exception import LLMQuotaError
 from app.core.logger import logger
-from app.core.settings import settings
-
-
-def _now():
-    return datetime.now(UTC).isoformat()
+from app.core.redaction import redact_text
 
 
 def _request_id(request: Request) -> str:
-    return getattr(request.state, "request_id", "unknown")
+    return request.state.request_id
 
 
-def _with_request_id_header(response: JSONResponse, request: Request) -> JSONResponse:
-    response.headers["X-Request-ID"] = _request_id(request)
-    return response
-
-
-def _error_body(
-    code: str, message: str, request: Request, details: str | None = None
-) -> Dict[str, Any]:
-    body: Dict[str, Any] = {
-        "status": "error",
-        "error": {"code": code, "message": message},
-        "request_id": _request_id(request),
-        "timestamp": _now(),
-    }
-    if settings.log_level == "DEBUG":
-        body["error"]["details"] = details
-    return body
+def _error_response(
+    request: Request, status: int, code: str, message: str
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=status,
+        content={
+            "status": "error",
+            "error": {"code": code, "message": message},
+            "request_id": _request_id(request),
+            "timestamp": datetime.now(UTC).isoformat(),
+        },
+    )
 
 
 async def app_exception_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -45,42 +35,50 @@ async def app_exception_handler(request: Request, exc: Exception) -> JSONRespons
         raise exc
 
     logger.warning(
-        "SentinelException | request_id=%s | code=%s | path=%s",
+        "SentinelException | request_id=%s | code=%s",
         _request_id(request),
         exc.code,
-        request.url.path,
     )
-    response = JSONResponse(
-        status_code=exc.status_code,
-        content=_error_body(exc.code, exc.message, request, exc.details),
+    response = _error_response(
+        request, exc.status_code, exc.code, redact_text(exc.message)
     )
     if isinstance(exc, LLMQuotaError):
         response.headers["Retry-After"] = formatdate(exc.retry_at, usegmt=True)
-    return _with_request_id_header(response, request)
+    return response
 
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.critical(
-        f"UnhandledException | request_id={_request_id(request)} | "
-        f"path={request.url.path} | error={exc!s}\n{traceback.format_exc()}"
+    logger.error(
+        "UnhandledException | request_id=%s | type=%s",
+        _request_id(request),
+        type(exc).__name__,
     )
-    response = JSONResponse(
-        status_code=500,
-        content=_error_body(
-            "INTERNAL_SERVER_ERROR", "An unexpected error occurred", request
-        ),
+    return _error_response(
+        request, 500, "INTERNAL_SERVER_ERROR", "An unexpected error occurred"
     )
-    return _with_request_id_header(response, request)
 
 
 async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    exc = cast(FastAPIHTTPException, exc)
+    http_error = cast(HTTPException, exc)
     logger.warning(
-        f"HTTPException | request_id={_request_id(request)} | "
-        f"status={exc.status_code} | detail={exc.detail} | path={request.url.path}"
+        "HTTPException | request_id=%s | status=%s",
+        _request_id(request),
+        http_error.status_code,
     )
-    response = JSONResponse(
-        status_code=exc.status_code,
-        content=_error_body("HTTP_ERROR", str(exc.detail), request),
+    response = _error_response(
+        request,
+        http_error.status_code,
+        "HTTP_ERROR",
+        redact_text(str(http_error.detail)),
     )
-    return _with_request_id_header(response, request)
+    if http_error.headers:
+        response.headers.update(http_error.headers)
+    return response
+
+
+async def validation_exception_handler(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    return _error_response(
+        request, 422, "VALIDATION_ERROR", "Invalid request parameters"
+    )

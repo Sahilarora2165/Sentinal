@@ -10,6 +10,7 @@ from app.core.exception.integration_exception import (
     GitHubMCPClientError,
 )
 from app.core.exception.llm_exception import (
+    AnalysisTimeout,
     EmbeddingServiceError,
     LLMBudgetError,
     LLMInitializationError,
@@ -17,6 +18,7 @@ from app.core.exception.llm_exception import (
     LLMInvocationError,
     LLMQuotaError,
     LLMResponseValidationError,
+    LLMTransientError,
     PromptFetchError,
 )
 from app.core.exception.repository_exception import (
@@ -27,6 +29,7 @@ from app.core.exception.repository_exception import (
 )
 
 __all__ = [
+    "AnalysisTimeout",
     "DatabaseException",
     "DuplicateResourceException",
     "EmbeddingServiceError",
@@ -38,6 +41,7 @@ __all__ = [
     "LLMInvocationError",
     "LLMQuotaError",
     "LLMResponseValidationError",
+    "LLMTransientError",
     "NodeExecutionError",
     "NotFoundException",
     "PromptFetchError",

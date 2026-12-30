@@ -1,12 +1,26 @@
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class IncidentCreate(BaseModel):
     raw_payload: str
-    source: str = "webhook"
+    source: str = Field(
+        default="webhook",
+        min_length=1,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$",
+    )
+
+    @field_validator("raw_payload")
+    @classmethod
+    def validate_raw_payload(cls, value: str) -> str:
+        if not value.strip() or "\x00" in value:
+            raise ValueError(
+                "raw_payload must be nonblank and contain no NUL characters"
+            )
+        return value
 
 
 class IncidentResponse(BaseModel):
@@ -15,6 +29,14 @@ class IncidentResponse(BaseModel):
     received_at: datetime
     source: str
     status: str
+    delivery_key: str
+
+
+class IncidentJobResponse(BaseModel):
+    incident_id: int
+    status: str = Field(description="pending, queued, running, completed or failed")
+    status_url: str
+    parsed_incident_id: int | None
 
 
 class ParsedIncidentResponse(BaseModel):

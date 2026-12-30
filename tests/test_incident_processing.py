@@ -150,7 +150,7 @@ async def test_analysis_finishes_without_github(
         "remediation",
     ]
     assert added[-1].output["github_issue_body"] == response.github_issue_body
-    assert raw.status == "processed"
+    assert raw.status == "completed"
     db.commit.assert_awaited_once()
     db.rollback.assert_not_awaited()
 
