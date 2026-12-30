@@ -173,7 +173,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 15 — Validate investigation tool responses
 
-- [ ] **Task 15.** Define Pydantic contracts in a shared module for `search_logs`, `get_service_metrics` and `list_deployments`. Bind the fixture, service, environment and incident timestamp server-side. Return tool name, status, stable evidence ID, timestamp, value or excerpt, source and truncation flag. Accept only a fixed lookback and bounded result limit.
+- [x] **Task 15.** Define Pydantic contracts in a shared module for `search_logs`, `get_service_metrics` and `list_deployments`. Bind the fixture, service, environment and incident timestamp server-side. Return tool name, status, stable evidence ID, timestamp, value or excerpt, source and truncation flag. Accept only a fixed lookback and bounded result limit.
 - **Decision.** [MCP output schemas][tools] make clients testable. Free-form text loses provenance. Arbitrary paths, database queries and URLs give an untrusted planner unnecessary authority. Distinguish `ok`, `empty`, `unavailable` and `invalid`.
 - **Acceptance.** Reject extra fields, unsupported tools, arbitrary paths, future events, mismatched service and malformed timestamps. Replayed observations keep identical IDs. The model cannot override fixture boundaries. Empty and failed results remain distinguishable.
 

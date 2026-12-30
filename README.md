@@ -41,6 +41,18 @@ The worker commits each model attempt reservation before sending the request, in
 
 Let in-flight work finish and stop the worker before downgrading past revision `c21a69b7f408`. That downgrade removes the saved stage checkpoints, provider retry flag and deferral counter.
 
+## Investigation contracts
+
+A tool request names one of three read-only tools and may lower its result limit. The application binds the fixture ID, service, environment and incident time from trusted incident context. Result validation checks that each observation matches that scope and falls within the tool's fixed window.
+
+| Tool | Lookback | Maximum observations |
+| --- | --- | --- |
+| `search_logs` | 15 minutes | 5 |
+| `get_service_metrics` | 15 minutes, split into 10-minute baseline and 5-minute recent windows | 2 |
+| `list_deployments` | 60 minutes | 3 |
+
+Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployment evidence keeps its fixture record ID. Metric evidence is identified by its bound scope and window. These are shared validation contracts for the local handlers added in subsequent Phase 4 tasks.
+
 ## Model and prompts
 
 Both analysis roles use `GEMINI_MODEL`, which defaults to `gemini-3.1-flash-lite`. Use `GEMINI_MODEL` for overrides previously set with `GEMINI_REASONING_MODEL`. Set `GOOGLE_API_KEY` and positive values for `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, and `GEMINI_REQUESTS_PER_DAY` below the verified project's limits. The four versioned prompts are stored in [the prompt library](app/prompt_library/prompts.py) and rendered locally.
