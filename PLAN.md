@@ -153,7 +153,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 12 — Separate delivery replay from incident recurrence
 
-- [ ] **Task 12.** Replace `find_by_payload` in `incident_repository.py` with a unique source plus delivery key. Accept `Idempotency-Key` for retries. If omitted, give each request a fresh ID and return it. Store a normalized sanitized payload digest to detect conflicting key reuse. Add a reviewed Alembic migration and a foreign key plus uniqueness on `parsed_incidents.raw_incident_id`.
+- [x] **Task 12.** Replace `find_by_payload` in `incident_repository.py` with a unique source plus delivery key. Accept `Idempotency-Key` for retries. If omitted, give each request a fresh ID and return it. Store a normalized sanitized payload digest to detect conflicting key reuse. Add a reviewed Alembic migration and a foreign key plus uniqueness on `parsed_incidents.raw_incident_id`.
 - **Decision.** [PostgreSQL conflict handling][keys] coordinates concurrent workers. A check-then-insert races. Global body equality swallows legitimate repeats. Delivery keys identify transport retries, while task 20 groups distinct incidents. Manually inspect [generated migrations][migrations].
 - **Acceptance.** Against real PostgreSQL, ten concurrent identical deliveries produce one record and the same ID. A conflicting body returns 409. Another source or new key creates a new record. Upgrade a populated fixture without losing rows. Pre-existing duplicate or orphaned parsed rows stop migration with a diagnostic instead of silent deletion.
 

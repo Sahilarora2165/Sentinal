@@ -8,14 +8,22 @@ Set two distinct random values for `SENTINEL_SUBMITTER_KEY` and `SENTINEL_REVIEW
 
 | Endpoint | `X-API-Key` | Input |
 | --- | --- | --- |
-| `POST /api/v1/incident` | Submitter key | JSON with nonblank `raw_payload` and optional `source` |
+| `POST /api/v1/incident` | Submitter key | JSON with nonblank `raw_payload` and optional `source`, plus an optional `Idempotency-Key` header |
 | `POST /api/v1/incident/{id}/process` | Reviewer key | Incident ID in the path |
 
 `source` defaults to `webhook`. It is a client-provided label of 1–64 ASCII letters, digits, dots, underscores or hyphens, beginning with a letter or digit. Both endpoints cap the full request body at 64 KiB, including chunked requests. A missing or invalid key returns 401, a key for the other role returns 403, and incomplete or duplicate server keys disable both endpoints with 503. Each key can make 30 requests per rolling minute in this process. HTTP 429 includes `Retry-After`. Restarting the process resets these counters. Health probes are public and return service status.
 
-Sentinel masks configured API credentials, common credential fields and token shapes, email addresses, and common phone formats. New incident text is scrubbed before storage. Incident text and retrieved history are scrubbed before Gemini requests, including content read from older records. Existing stored records require separate cleanup. Submit synthetic or already sanitized incidents because pattern matching can miss sensitive values. Errors return server-generated request IDs and omit exception details. Payloads that become identical after redaction can resolve to the same existing incident.
+Use a stable, case-sensitive `Idempotency-Key` for each delivery and send it with the same `source` when retrying. Choose an opaque value of 1–128 ASCII letters, digits, dots, underscores, tildes or hyphens. The response returns the incident `id` and `delivery_key`. Without the header, each POST stores a new incident with a generated delivery key. Send that key on subsequent retries. Within the same stored source and key, the API compares payloads after redaction and line-ending normalization. A match returns the existing incident with HTTP 200. A different payload returns HTTP 409.
+
+Sentinel masks configured API credentials, common credential fields and token shapes, email addresses, and common phone formats. New incident text is scrubbed before storage. Incident text and retrieved history are scrubbed before Gemini requests, including content read from older records. Existing stored records require separate cleanup. Submit synthetic or already sanitized incidents because pattern matching can miss sensitive values. Errors return server-generated request IDs and omit exception details.
 
 The demo uses shared role keys with role-level access. Broader exposure requires TLS and stronger identity controls, such as individually attributable identities managed by an identity provider. Cross-origin browser access is disabled. [OWASP REST security guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html) · [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+### Database upgrade
+
+Stop the API before running `uv run --frozen alembic upgrade head` against the configured PostgreSQL database with pgvector. Task 12's migration locks the incident tables, preserves existing incident data, and assigns old rows reserved delivery keys without hashing historical payloads. Duplicate or orphaned parsed rows cause the upgrade to roll back with the affected raw incident ID. Review and resolve those records before retrying. Downgrading to `e13aa9d56a98` keeps incident rows and removes delivery keys, digests and the new constraints.
+
+Run the Task 12 acceptance checks with `SENTINEL_TEST_DATABASE_URL` pointing to a disposable PostgreSQL database with pgvector installed in `public`. Use a synchronous `postgresql://` URL and a role allowed to create schemas. Then run `uv run --frozen pytest -q tests/test_incident_delivery_postgresql.py`.
 
 ## Model and prompts
 

@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.incident_security import authorize_processing, read_incident
+from app.api.v1.incident_security import (
+    authorize_processing,
+    read_delivery_key,
+    read_incident,
+)
 from app.core.constant import Constants
 from app.database.database import get_db
 from app.interface.incident_interface import IIncidentInterface
@@ -33,6 +37,9 @@ def get_incident_process_service(
 @router.post(
     "/incident",
     response_model=IncidentResponse,
+    responses={
+        409: {"description": "Delivery key already used with a different payload"}
+    },
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -44,9 +51,10 @@ def get_incident_process_service(
 )
 async def create_raw_incident(
     incident: IncidentCreate = Depends(read_incident),
+    delivery_key: str | None = Depends(read_delivery_key),
     service: IncidentService = Depends(get_incident_service),
 ):
-    return await service.create_or_get_existing(incident)
+    return await service.create_or_get_existing(incident, delivery_key)
 
 
 @router.post(

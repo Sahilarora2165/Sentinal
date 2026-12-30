@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -9,9 +9,14 @@ from app.database.database import Base
 
 class ParsedIncident(Base):
     __tablename__ = "parsed_incidents"
+    __table_args__ = (
+        UniqueConstraint("raw_incident_id", name="uq_parsed_incidents_raw_incident_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    raw_incident_id: Mapped[int] = mapped_column(nullable=False)
+    raw_incident_id: Mapped[int] = mapped_column(
+        ForeignKey("raw_incidents.id", name="fk_parsed_incidents_raw_incident_id")
+    )
     service_name: Mapped[str | None] = mapped_column(String, nullable=True)
     endpoint: Mapped[str | None] = mapped_column(String, nullable=True)
     error_type: Mapped[str | None] = mapped_column(String, nullable=True)

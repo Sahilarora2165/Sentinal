@@ -29,6 +29,7 @@ class IncidentResponse(BaseModel):
     received_at: datetime
     source: str
     status: str
+    delivery_key: str
 
 
 class ParsedIncidentResponse(BaseModel):

@@ -1,14 +1,16 @@
 from collections import deque
 from math import ceil
+from re import fullmatch
 from secrets import compare_digest
 from time import monotonic
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import APIKeyHeader
 from pydantic import ValidationError
 from starlette.requests import ClientDisconnect
 
+from app.core.redaction import redact_text
 from app.core.settings import settings
 from app.schemas import IncidentCreate
 
@@ -119,6 +121,25 @@ async def read_incident(
         raise HTTPException(
             422, "Expected a nonblank raw_payload and a valid source label"
         ) from None
+
+
+async def read_delivery_key(
+    request: Request,
+    key: Annotated[
+        str | None,
+        Header(
+            alias="Idempotency-Key",
+            description="Opaque delivery ID for retrying an incident submission.",
+        ),
+    ] = None,
+) -> str | None:
+    if key is not None and (
+        len(request.headers.getlist("Idempotency-Key")) != 1
+        or not fullmatch(r"[A-Za-z0-9._~-]{1,128}", key)
+        or redact_text(key) != key
+    ):
+        raise HTTPException(422, "Invalid Idempotency-Key")
+    return key
 
 
 async def authorize_processing(

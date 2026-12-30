@@ -45,15 +45,6 @@ async def api(monkeypatch):
     monkeypatch.setattr(settings, "sentinel_reviewer_key", REVIEW)
     monkeypatch.setattr(app.state, "incident_rate_limit", None, raising=False)
     repo = FakeIncidentRepository()
-    create = repo.create
-
-    async def create_incident(raw_payload, source):
-        raw = await create(raw_payload, source)
-        raw.received_at = datetime.now(UTC)
-        raw.status = "pending"
-        return raw
-
-    monkeypatch.setattr(repo, "create", create_incident)
     process_repo = AsyncMock()
     process_repo.get_raw_by_id.return_value = None
     monkeypatch.setitem(
@@ -89,7 +80,7 @@ async def test_roles_reject_unauthorized_requests(api, path, key, status):
         json={"raw_payload": "Synthetic timeout", "source": "reviewer"},
     )
     assert response.status_code == status
-    assert repo.find_call_count == 0
+    assert repo.delivery_call_count == 0
     process_repo.get_raw_by_id.assert_not_called()
 
 
@@ -99,7 +90,7 @@ async def test_blank_payload_cannot_reach_storage(api):
         INCIDENT, headers={"X-API-Key": SUBMIT}, json={"raw_payload": "\t \n"}
     )
     assert response.status_code == 422
-    assert repo.find_call_count == 0
+    assert repo.delivery_call_count == 0
 
 
 @pytest.mark.parametrize("reviewer", ["", SUBMIT, " "])
@@ -112,7 +103,7 @@ async def test_key_configuration_fails_closed_but_health_is_public(
         INCIDENT, headers=SUBMIT_HEADER, json={"raw_payload": "timeout"}
     )
     assert response.status_code == 503
-    assert repo.find_call_count == 0
+    assert repo.delivery_call_count == 0
     process_repo.get_raw_by_id.assert_not_called()
     for path in ["/health", "/health/live", "/health/ready"]:
         health = await client.get(path, headers={"X-Request-ID": SUBMIT})
@@ -137,7 +128,7 @@ async def test_duplicate_keys_are_denied_before_the_body_is_read(api):
     )
     assert response.status_code == 401
     assert chunks_read == 0
-    assert repo.find_call_count == 0
+    assert repo.delivery_call_count == 0
 
 
 @pytest.mark.parametrize(
@@ -156,7 +147,7 @@ async def test_oversized_chunked_body_stops_at_limit(api, path, headers):
     response = await client.post(path, headers=headers, content=body())
     assert response.status_code == 413
     assert chunks_read == 3
-    assert repo.find_call_count == 0
+    assert repo.delivery_call_count == 0
     process_repo.get_raw_by_id.assert_not_called()
 
 
@@ -185,7 +176,7 @@ async def test_declared_oversized_body_is_rejected_and_exact_limit_passes(api):
         content=content,
     )
     assert response.status_code == 200
-    assert repo.create_call_count == 1
+    assert repo.delivery_call_count == 1
 
 
 @pytest.mark.parametrize("source", ["", "x" * 65, "with spaces", EMAIL])
@@ -197,7 +188,7 @@ async def test_invalid_sources_are_rejected(api, source):
         json={"raw_payload": "timeout", "source": source},
     )
     assert response.status_code == 422
-    assert repo.find_call_count == 0
+    assert repo.delivery_call_count == 0
     if source:
         assert source not in response.text
 
@@ -221,7 +212,7 @@ async def test_throttle_is_per_key_and_recovers_after_cooldown(api, monkeypatch)
     throttled = await submit()
     assert throttled.status_code == 429
     assert throttled.headers["Retry-After"] == "60"
-    assert repo.find_call_count == 2
+    assert repo.delivery_call_count == 2
 
     assert (await client.post(PROCESS, headers=REVIEW_HEADER)).status_code == 404
     process_repo.get_raw_by_id.assert_awaited_once_with(1)
@@ -252,6 +243,10 @@ async def test_cors_guards_and_openapi(api):
     paths = schema["paths"]
     submit = paths[INCIDENT]["post"]
     assert submit["security"] == [{"APIKeyHeader": []}]
+    assert any(
+        item["name"] == "Idempotency-Key" and not item["required"]
+        for item in submit["parameters"]
+    )
     assert (
         paths[f"{INCIDENT}/{{incident_id}}/process"]["post"]["security"]
         == submit["security"]
@@ -276,11 +271,11 @@ async def test_canaries_stay_out_of_responses_and_application_logs(
         invalid_path = await client.post(
             f"{INCIDENT}/{EMAIL}/process", headers=REVIEW_HEADER
         )
-        repo.raise_on_find = SQLAlchemyError(CANARY)
+        repo.error = SQLAlchemyError(CANARY)
         database_failure = await client.post(
             INCIDENT, headers=SUBMIT_HEADER, json={"raw_payload": CANARY}
         )
-        repo.raise_on_find = RuntimeError(CANARY)
+        repo.error = RuntimeError(CANARY)
         unexpected = await client.post(
             INCIDENT, headers=SUBMIT_HEADER, json={"raw_payload": CANARY}
         )
@@ -416,3 +411,33 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
 def test_redaction_preserves_diagnostics_and_can_be_applied_twice(original, expected):
     assert redact_text(original) == expected
     assert redact_text(expected) == expected
+
+
+async def test_submission_replay_contract(api):
+    client, _, _ = api
+    headers = {**SUBMIT_HEADER, "Idempotency-Key": "delivery-a"}
+    body = {"raw_payload": "synthetic timeout", "source": "webhook"}
+    first = await client.post(INCIDENT, headers=headers, json=body)
+    replay = await client.post(INCIDENT, headers=headers, json=body)
+    conflict = await client.post(
+        INCIDENT, headers=headers, json={**body, "raw_payload": "synthetic disconnect"}
+    )
+    assert first.status_code == replay.status_code == 200
+    assert first.json()["id"] == replay.json()["id"]
+    assert first.json()["delivery_key"] == headers["Idempotency-Key"]
+    assert conflict.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "keys", [[SUBMIT], [""], ["key" * 43], ["legacy:1"], ["key-a", "key-b"], ["a,b"]]
+)
+async def test_invalid_delivery_keys_stay_out_of_errors_and_storage(api, keys):
+    client, repo, _ = api
+    response = await client.post(
+        INCIDENT,
+        headers=[*SUBMIT_HEADER.items(), *(("Idempotency-Key", key) for key in keys)],
+        json={"raw_payload": "synthetic timeout"},
+    )
+    assert response.status_code == 422
+    assert repo.delivery_call_count == 0
+    assert all(key not in response.text for key in keys if key)

@@ -1,79 +1,62 @@
-# tests/test_incident_service.py
+from hashlib import sha256
+
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.exception import DatabaseException
-from app.models.raw_incident import RawIncident
+from app.core.exception import DatabaseException, DuplicateResourceException
 from app.schemas import IncidentCreate
 from app.service.incident_service import IncidentService
 from tests.fakes.fake_incident_repository import FakeIncidentRepository
 
 
-@pytest.mark.asyncio
-async def test_returns_existing_incident_when_found():
-    repo = FakeIncidentRepository()
-    repo.storage["duplicate log"] = RawIncident(
-        id=99, raw_payload="duplicate log", source="datadog"
-    )
-    service = IncidentService(repo)
-
-    result = await service.create_or_get_existing(
-        IncidentCreate(raw_payload="duplicate log", source="datadog")
-    )
-
-    assert result.id == 99
-    assert repo.create_call_count == 0
-
-
-@pytest.mark.asyncio
-async def test_creates_new_incident_when_not_existing():
+async def test_replay_compares_redacted_payload_with_normalized_line_endings():
     repo = FakeIncidentRepository()
     service = IncidentService(repo)
 
-    result = await service.create_or_get_existing(
-        IncidentCreate(raw_payload="new log", source="sentry")
+    first = await service.create_or_get_existing(
+        IncidentCreate(raw_payload="timeout\r\npassword=synthetic-one"), "delivery-a"
+    )
+    replay = await service.create_or_get_existing(
+        IncidentCreate(raw_payload="timeout\npassword=synthetic-two"), "delivery-a"
     )
 
-    assert result.raw_payload == "new log"
-    assert result.source == "sentry"
-    assert repo.create_call_count == 1
-    assert repo.find_call_count == 1
+    assert first.raw_payload == "timeout\r\npassword=[REDACTED]"
+    assert first.payload_digest == sha256(b"timeout\npassword=[REDACTED]").hexdigest()
+    assert replay.id == first.id
+    assert len(repo.storage) == 1
 
 
-@pytest.mark.asyncio
-async def test_raises_database_exception_when_find_fails():
+async def test_replay_rejects_changed_payload_without_overwriting_it():
     repo = FakeIncidentRepository()
-    repo.raise_on_find = SQLAlchemyError("connection lost")
+    service = IncidentService(repo)
+    await service.create_or_get_existing(
+        IncidentCreate(raw_payload="timeout"), "delivery-a"
+    )
+
+    with pytest.raises(DuplicateResourceException):
+        await service.create_or_get_existing(
+            IncidentCreate(raw_payload="  timeout"), "delivery-a"
+        )
+
+    assert repo.storage["webhook", "delivery-a"].raw_payload == "timeout"
+
+
+async def test_raises_database_exception_when_persistence_fails():
+    repo = FakeIncidentRepository()
+    repo.error = SQLAlchemyError("connection lost")
     service = IncidentService(repo)
 
     with pytest.raises(DatabaseException) as exc_info:
-        await service.create_or_get_existing(
-            IncidentCreate(raw_payload="x", source="y")
-        )
+        await service.create_or_get_existing(IncidentCreate(raw_payload="timeout"))
 
     assert exc_info.value.message == "Failed to create incident"
-    assert exc_info.value.__cause__ is not None
+    assert exc_info.value.__cause__ is repo.error
 
 
-@pytest.mark.asyncio
-async def test_raises_database_exception_when_create_fails():
-    repo = FakeIncidentRepository()
-    repo.raise_on_create = SQLAlchemyError("constraint violation")
-    service = IncidentService(repo)
-
-    with pytest.raises(DatabaseException):
-        await service.create_or_get_existing(
-            IncidentCreate(raw_payload="z", source="w")
-        )
-
-
-@pytest.mark.asyncio
 async def test_non_sqlalchemy_errors_propagate_unwrapped():
     repo = FakeIncidentRepository()
-    repo.raise_on_find = ValueError("unexpected bug")
+    repo.error = ValueError("unexpected bug")
     service = IncidentService(repo)
 
-    with pytest.raises(ValueError):
-        await service.create_or_get_existing(
-            IncidentCreate(raw_payload="x", source="y")
-        )
+    with pytest.raises(ValueError, match="unexpected bug"):
+        await service.create_or_get_existing(IncidentCreate(raw_payload="timeout"))
