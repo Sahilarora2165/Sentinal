@@ -51,7 +51,9 @@ A tool request names one of three read-only tools and may lower its result limit
 | `get_service_metrics` | 15 minutes, split into 10-minute baseline and 5-minute recent windows | 2 |
 | `list_deployments` | 60 minutes | 3 |
 
-Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployment evidence keeps its fixture record ID. Metric evidence is identified by its bound scope and window. These are shared validation contracts for the local handlers added in subsequent Phase 4 tasks.
+Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployment evidence keeps its fixture record ID. Metric evidence is identified by its bound scope and window.
+
+The read-only `search_logs` handler searches the bound synthetic fixture. It ranks normalized error matches first, then matching stack frames, newest timestamps, and ascending evidence IDs. Recent in-scope logs can supply context when neither hint matches. Repeated redacted lines from the same source keep one representative, while identical lines from separate sources remain distinct. Excerpts are redacted before clipping to 240 characters. Log text stays data in the structured response. The production MCP server will register the handler in Task 19.
 
 ## Model and prompts
 

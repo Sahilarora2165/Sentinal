@@ -179,7 +179,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 16 — Search relevant logs
 
-- [ ] **Task 16.** Implement the first read-only handler under `mcp_servers/investigation/`. Filter synthetic records to the incident service and environment in the preceding 15 minutes, ending at incident time. Rank by normalized error and matching stack frame, then recency and stable ID. Return up to five redacted excerpts of at most 240 characters.
+- [x] **Task 16.** Implement the first read-only handler under `mcp_servers/investigation/`. Filter synthetic records to the incident service and environment in the preceding 15 minutes, ending at incident time. Rank by normalized error and matching stack frame, then recency and stable ID. Return up to five redacted excerpts of at most 240 characters.
 - **Decision.** In-memory filtering over tiny fixtures is deterministic and debuggable. A search cluster, embeddings or a second prompt increase cost for exact error tokens. Treat text as untrusted [data][injection].
 - **Acceptance.** Fixed tests cover tied rankings, repeated lines, wrong service, time boundaries, no hits, credential redaction and embedded instructions. Repeated calls are identical and make no network or model requests.
 

@@ -24,6 +24,7 @@ ToolName = Literal["search_logs", "get_service_metrics", "list_deployments"]
 ToolStatus = Literal["ok", "empty", "unavailable", "invalid"]
 MetricWindow = Literal["baseline", "recent"]
 
+MAX_EXCERPT_CHARS = 240
 LOG_LIMIT = 5
 METRIC_LIMIT = 2
 DEPLOYMENT_LIMIT = 3
@@ -44,7 +45,9 @@ _TIMESTAMP_PATTERN = (
 Identifier = Annotated[
     str, StringConstraints(strict=True, max_length=128, pattern=_IDENTIFIER_PATTERN)
 ]
-Excerpt = Annotated[str, StringConstraints(strict=True, max_length=240, pattern=r"\S")]
+Excerpt = Annotated[
+    str, StringConstraints(strict=True, max_length=MAX_EXCERPT_CHARS, pattern=r"\S")
+]
 Count = Annotated[int, Field(strict=True, ge=0)]
 Fraction = Annotated[float, Field(strict=True, ge=0, le=1, allow_inf_nan=False)]
 Milliseconds = Annotated[float, Field(strict=True, ge=0, allow_inf_nan=False)]
