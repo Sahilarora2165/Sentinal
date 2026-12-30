@@ -185,7 +185,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 17 — Query service impact
 
-- [ ] **Task 17.** Implement `get_service_metrics` over local timestamped request, error and latency samples. Compare the last five minutes with the preceding ten. Return request totals, error fractions, p95 from raw durations and observed sample counts for both windows.
+- [x] **Task 17.** Implement `get_service_metrics` over local timestamped request, error and latency samples. Compare the last five minutes with the preceding ten. Return request totals, error fractions, p95 from raw durations and observed sample counts for both windows.
 - **Decision.** Count-weighted rates and raw-sample percentiles preserve traffic differences. Averaging precomputed percentiles is misleading. A local fixture adapter avoids running a monitoring cluster. Follow the [same percentile convention](docs/EVALUATION.md) used by the report.
 - **Acceptance.** Hand-check a traffic spike, unequal request volumes, a zero denominator, missing samples and a late sample. Zero traffic yields unknown error rate. No future data are included. Every reported window has an evidence ID and units.
 
