@@ -1,19 +1,19 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.incident_security import (
     authorize_processing,
     read_delivery_key,
     read_incident,
+    require_reviewer,
 )
 from app.core.constant import Constants
 from app.database.database import get_db
 from app.interface.incident_interface import IIncidentInterface
 from app.interface.incident_process_interface import IIncidentProcessInterface
-from app.mapper.incident_response_mapper import IncidentResponseMapper
 from app.repository.incident_process_repository import IncidentProcessRepository
 from app.repository.incident_repository import IncidentRepository
-from app.schemas import IncidentCreate, IncidentResponse, ProcessedIncidentResponse
+from app.schemas import IncidentCreate, IncidentJobResponse, IncidentResponse
 from app.service.incident_process_service import IncidentProcessService
 from app.service.incident_service import IncidentService
 
@@ -57,17 +57,58 @@ async def create_raw_incident(
     return await service.create_or_get_existing(incident, delivery_key)
 
 
+def _job_response(
+    incident_id: int,
+    job: tuple[str, int | None],
+    request: Request,
+    response: Response,
+) -> IncidentJobResponse:
+    status, parsed_incident_id = job
+    response.headers["Cache-Control"] = "no-store"
+    return IncidentJobResponse(
+        incident_id=incident_id,
+        status=status,
+        status_url=request.url_for("get_incident_status", incident_id=incident_id).path,
+        parsed_incident_id=parsed_incident_id,
+    )
+
+
 @router.post(
     "/incident/{incident_id}/process",
-    response_model=ProcessedIncidentResponse,
+    status_code=202,
+    responses={
+        200: {
+            "model": IncidentJobResponse,
+            "description": "The incident already has a terminal status",
+        },
+        404: {"description": "Raw incident not found"},
+    },
     dependencies=[Depends(authorize_processing)],
 )
 async def process_raw_incident(
     incident_id: int,
+    request: Request,
+    response: Response,
     service: IncidentProcessService = Depends(get_incident_process_service),
-):
+) -> IncidentJobResponse:
+    job = await service.get_job_status(incident_id, enqueue=True)
+    result = _job_response(incident_id, job, request, response)
+    response.headers["Location"] = result.status_url
+    if result.status in ("completed", "failed"):
+        response.status_code = 200
+    return result
 
-    raw = await service.get_raw_incident_by_id(incident_id)
-    await service.ensure_not_already_processed(incident_id)
-    parsed, final_state = await service.process_incident(raw)
-    return IncidentResponseMapper.to_response(parsed, final_state)
+
+@router.get(
+    "/incident/{incident_id}/status",
+    responses={404: {"description": "Raw incident not found"}},
+    dependencies=[Depends(require_reviewer)],
+)
+async def get_incident_status(
+    incident_id: int,
+    request: Request,
+    response: Response,
+    service: IncidentProcessService = Depends(get_incident_process_service),
+) -> IncidentJobResponse:
+    job = await service.get_job_status(incident_id)
+    return _job_response(incident_id, job, request, response)

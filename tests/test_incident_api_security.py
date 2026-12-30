@@ -30,6 +30,7 @@ SUBMIT = "synthetic-submit-key-7da4"
 REVIEW = "synthetic-review-key-49fe"
 INCIDENT = "/api/v1/incident"
 PROCESS = f"{INCIDENT}/1/process"
+STATUS = f"{INCIDENT}/1/status"
 SUBMIT_HEADER = {"X-API-Key": SUBMIT}
 REVIEW_HEADER = {"X-API-Key": REVIEW}
 EMAIL = "oncall-canary@example.test"
@@ -46,7 +47,7 @@ async def api(monkeypatch):
     monkeypatch.setattr(app.state, "incident_rate_limit", None, raising=False)
     repo = FakeIncidentRepository()
     process_repo = AsyncMock()
-    process_repo.get_raw_by_id.return_value = None
+    process_repo.get_job_status.return_value = None
     monkeypatch.setitem(
         app.dependency_overrides, get_incident_service, lambda: IncidentService(repo)
     )
@@ -62,26 +63,30 @@ async def api(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("path", "key", "status"),
+    ("method", "path", "key", "status"),
     [
-        (INCIDENT, None, 401),
-        (INCIDENT, "wrong", 401),
-        (INCIDENT, REVIEW, 403),
-        (PROCESS, None, 401),
-        (PROCESS, "wrong", 401),
-        (PROCESS, SUBMIT, 403),
+        ("POST", INCIDENT, None, 401),
+        ("POST", INCIDENT, "wrong", 401),
+        ("POST", INCIDENT, REVIEW, 403),
+        ("POST", PROCESS, None, 401),
+        ("POST", PROCESS, "wrong", 401),
+        ("POST", PROCESS, SUBMIT, 403),
+        ("GET", STATUS, None, 401),
+        ("GET", STATUS, "wrong", 401),
+        ("GET", STATUS, SUBMIT, 403),
     ],
 )
-async def test_roles_reject_unauthorized_requests(api, path, key, status):
+async def test_roles_reject_unauthorized_requests(api, method, path, key, status):
     client, repo, process_repo = api
-    response = await client.post(
+    response = await client.request(
+        method,
         path,
         headers={"X-API-Key": key} if key else {},
         json={"raw_payload": "Synthetic timeout", "source": "reviewer"},
     )
     assert response.status_code == status
     assert repo.delivery_call_count == 0
-    process_repo.get_raw_by_id.assert_not_called()
+    process_repo.get_job_status.assert_not_called()
 
 
 async def test_blank_payload_cannot_reach_storage(api):
@@ -104,7 +109,7 @@ async def test_key_configuration_fails_closed_but_health_is_public(
     )
     assert response.status_code == 503
     assert repo.delivery_call_count == 0
-    process_repo.get_raw_by_id.assert_not_called()
+    process_repo.get_job_status.assert_not_called()
     for path in ["/health", "/health/live", "/health/ready"]:
         health = await client.get(path, headers={"X-Request-ID": SUBMIT})
         assert health.status_code == 200
@@ -148,7 +153,7 @@ async def test_oversized_chunked_body_stops_at_limit(api, path, headers):
     assert response.status_code == 413
     assert chunks_read == 3
     assert repo.delivery_call_count == 0
-    process_repo.get_raw_by_id.assert_not_called()
+    process_repo.get_job_status.assert_not_called()
 
 
 async def test_declared_oversized_body_is_rejected_and_exact_limit_passes(api):
@@ -215,7 +220,7 @@ async def test_throttle_is_per_key_and_recovers_after_cooldown(api, monkeypatch)
     assert repo.delivery_call_count == 2
 
     assert (await client.post(PROCESS, headers=REVIEW_HEADER)).status_code == 404
-    process_repo.get_raw_by_id.assert_awaited_once_with(1)
+    process_repo.get_job_status.assert_awaited_once_with(1, enqueue=True)
 
     now = 159.99
     assert (await submit()).headers["Retry-After"] == "1"
@@ -251,6 +256,11 @@ async def test_cors_guards_and_openapi(api):
         paths[f"{INCIDENT}/{{incident_id}}/process"]["post"]["security"]
         == submit["security"]
     )
+    assert (
+        paths[f"{INCIDENT}/{{incident_id}}/status"]["get"]["security"]
+        == submit["security"]
+    )
+    assert "202" in paths[f"{INCIDENT}/{{incident_id}}/process"]["post"]["responses"]
     assert submit["requestBody"]["content"]["application/json"]["schema"][
         "required"
     ] == ["raw_payload"]
@@ -309,8 +319,6 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     assert "[REDACTED]" in stored_input
     # Exercise an incident and a postmortem stored before redaction was introduced.
     stored.raw_payload = CANARY
-    process_repo.get_raw_by_id.return_value = stored
-    process_repo.get_parsed_by_raw_id.return_value = None
 
     async def save_processed(raw, parsed, findings):
         parsed.id = 1
@@ -330,11 +338,7 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
             0.2,
         )
     ]
-    monkeypatch.setitem(
-        app.dependency_overrides,
-        get_incident_process_service,
-        lambda: IncidentProcessService(process_repo, db),
-    )
+    process_service = IncidentProcessService(process_repo, db)
     embedding = Mock()
     embedding.embed_text.return_value = [0.0] * 768
     monkeypatch.setattr(root_cause_node, "get_embedding_service", lambda: embedding)
@@ -371,20 +375,25 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     get_incident_graph.cache_clear()
     logger.addHandler(caplog.handler)
     try:
-        result = await client.post(PROCESS, headers=REVIEW_HEADER)
+        parsed, result = await process_service.process_incident(stored)
     finally:
         logger.removeHandler(caplog.handler)
         get_gemini_invoker.cache_clear()
         get_incident_graph.cache_clear()
 
-    assert result.status_code == 200
-    assert result.json()["rag_grounded"] is True
+    assert result["rag_grounded"] is True
     assert send.await_count == 4
     prompts = [call.kwargs["contents"] for call in send.await_args_list]
     assert "Synthetic checkout timeout" in prompts[0]
     assert "Past evidence:" in prompts[1]
     assert "[REDACTED]" in prompts[0] and "[REDACTED]" in prompts[1]
-    visible = stored_input + str(send.await_args_list) + result.text + caplog.text
+    visible = (
+        stored_input
+        + str(send.await_args_list)
+        + str(result)
+        + str(parsed.stack_trace)
+        + caplog.text
+    )
     for canary in (EMAIL, PASSWORD, TOKEN, PHONE, SUBMIT):
         assert canary not in visible
 
@@ -441,3 +450,20 @@ async def test_invalid_delivery_keys_stay_out_of_errors_and_storage(api, keys):
     assert response.status_code == 422
     assert repo.delivery_call_count == 0
     assert all(key not in response.text for key in keys if key)
+
+
+async def test_process_accepts_job_and_returns_status_url(api):
+    client, _, process_repo = api
+    process_repo.get_job_status.return_value = ("queued", None)
+
+    response = await client.post(PROCESS, headers=REVIEW_HEADER)
+
+    assert response.status_code == 202
+    assert response.headers["Location"] == f"{INCIDENT}/1/status"
+    assert response.json() == {
+        "incident_id": 1,
+        "status": "queued",
+        "status_url": f"{INCIDENT}/1/status",
+        "parsed_incident_id": None,
+    }
+    process_repo.get_job_status.assert_awaited_once_with(1, enqueue=True)

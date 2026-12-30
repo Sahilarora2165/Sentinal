@@ -11,11 +11,9 @@ class IIncidentProcessInterface(ABC):
         pass
 
     @abstractmethod
-    async def get_raw_by_id(self, incident_id: int) -> RawIncident | None:
-        pass
-
-    @abstractmethod
-    async def get_parsed_by_raw_id(self, raw_incident_id: int) -> ParsedIncident | None:
+    async def get_job_status(
+        self, incident_id: int, *, enqueue: bool = False
+    ) -> tuple[str, int | None] | None:
         pass
 
     @abstractmethod

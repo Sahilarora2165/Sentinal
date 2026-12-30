@@ -10,7 +10,6 @@ from app.agentic_workflow.graph.incident_graph import get_incident_graph
 from app.agentic_workflow.state.incident_state import IncidentState
 from app.core.exception import (
     DatabaseException,
-    DuplicateResourceException,
     LLMBudgetError,
     NotFoundException,
 )
@@ -29,22 +28,16 @@ class IncidentProcessService:
         self.repository = repository
         self.db = db
 
-    async def get_raw_incident_by_id(self, incident_id: int) -> RawIncident:
-        raw = await self.repository.get_raw_by_id(incident_id)
-        if not raw:
-            raise NotFoundException(
-                message="Raw incident not found",
-                details=f"No incident with id {incident_id}",
-            )
-        return raw
-
-    async def ensure_not_already_processed(self, incident_id: int) -> None:
-        existing = await self.repository.get_parsed_by_raw_id(incident_id)
-        if existing:
-            raise DuplicateResourceException(
-                message="This incident has already been processed",
-                details=f"Parsed incident already exists for raw_incident_id {incident_id}",
-            )
+    async def get_job_status(
+        self, incident_id: int, *, enqueue: bool = False
+    ) -> tuple[str, int | None]:
+        try:
+            job = await self.repository.get_job_status(incident_id, enqueue=enqueue)
+        except SQLAlchemyError as e:
+            raise DatabaseException(message="Failed to access incident queue") from e
+        if job is None:
+            raise NotFoundException(message="Raw incident not found")
+        return job
 
     @traceable(
         name="process_incident_pipeline",

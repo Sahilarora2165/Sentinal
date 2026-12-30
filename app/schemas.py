@@ -32,6 +32,13 @@ class IncidentResponse(BaseModel):
     delivery_key: str
 
 
+class IncidentJobResponse(BaseModel):
+    incident_id: int
+    status: str = Field(description="pending, queued, running, completed or failed")
+    status_url: str
+    parsed_incident_id: int | None
+
+
 class ParsedIncidentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

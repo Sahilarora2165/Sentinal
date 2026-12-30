@@ -159,7 +159,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 13 — Persist the analysis queue
 
-- [ ] **Task 13.** Extend raw incident status with `pending → queued → running → completed` and `failed`. Map previous `processed` rows to completed. Store availability time, claim identifier, lease expiry, attempt count, request budget used and sanitized failure code. Change `POST /api/v1/incident/{id}/process` to atomically queue work and return 202 with a polling URL. Provide a minimal authenticated status GET now.
+- [x] **Task 13.** Extend raw incident status with `pending → queued → running → completed` and `failed`. Map previous `processed` rows to completed. Store availability time, claim identifier, lease expiry, attempt count, request budget used and sanitized failure code. Change `POST /api/v1/incident/{id}/process` to atomically queue work and return 202 with a polling URL. Provide a minimal authenticated status GET now.
 - **Decision.** A database row reuses existing infrastructure. [FastAPI background tasks][background] lack a durable job record. Celery and Redis add services before the load warrants them. A short [row-lock transaction][jobs] handles simultaneous requests.
 - **Acceptance.** A migration test preserves old results. Concurrent processing requests produce one queued job and no model calls in the API. Polling returns the correct state. Unknown ID returns 404. A completed replay returns the existing result reference. Document the changed synchronous response contract.
 
