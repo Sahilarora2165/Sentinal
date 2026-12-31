@@ -48,7 +48,12 @@ def analysis(monkeypatch):
     monkeypatch.setattr(root_cause_node, "get_embedding_service", lambda: embedding)
 
     async def analyze_logs(self, raw_payload):
-        return LogAnalysisSchema(service_name="checkout", error_type="Timeout")
+        return LogAnalysisSchema(
+            investigation_objective="alert_sufficient",
+            requested_tools=[],
+            service_name="checkout",
+            error_type="Timeout",
+        )
 
     async def analyze_severity(
         self,
@@ -271,7 +276,12 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
         "root_cause_confidence": 0.2,
     }
     responses = [
-        {"service_name": "synthetic-checkout", "error_type": "Timeout"},
+        {
+            "investigation_objective": "alert_sufficient",
+            "requested_tools": [],
+            "service_name": "synthetic-checkout",
+            "error_type": "Timeout",
+        },
         low_confidence,
         {
             "severity_level": "P1",

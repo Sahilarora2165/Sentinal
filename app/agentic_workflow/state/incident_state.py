@@ -1,11 +1,20 @@
 from typing import Literal, Optional, TypedDict
 
+from app.investigation.contracts import ToolName, ToolResult
+from app.schemas import InvestigationObjective
 from app.service.retrieval_service import HistoricalPostmortem
 
 
 class IncidentState(TypedDict):
     raw_incident_id: int
     raw_payload: str
+    investigation_objective: InvestigationObjective
+    investigation_route: Literal["no_tools", "investigate", "rejected"]
+    requested_tools: list[ToolName]
+    rejected_tools: list[ToolName]
+    executed_tools: list[ToolName]
+    tool_results: list[ToolResult]
+    evidence_ids: list[str]
     service_name: Optional[str]
     environment: Optional[str]
     error_type: Optional[str]

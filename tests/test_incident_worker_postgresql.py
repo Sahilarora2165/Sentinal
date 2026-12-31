@@ -119,7 +119,10 @@ def gemini(monkeypatch, tmp_path):
 
 def model_responses(*, extraction=None, severity="P2"):
     outputs = [
-        json.dumps(extraction or {"service_name": "checkout", "error_type": "Timeout"}),
+        json.dumps(
+            {"investigation_objective": "alert_sufficient", "requested_tools": []}
+            | (extraction or {"service_name": "checkout", "error_type": "Timeout"})
+        ),
         '{"root_cause_hypothesis":"Pool saturation","root_cause_confidence":0.9}',
         json.dumps(
             {
@@ -179,6 +182,34 @@ async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
             """)
         ).all()
     assert rows == [(first, first, 0, "P4"), (later, first, 1, "P1")]
+
+
+async def test_worker_saves_rejected_unbound_plan_with_findings(queue, gemini):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    send, build = gemini
+    send.side_effect = model_responses(
+        extraction={
+            "service_name": "checkout",
+            "investigation_objective": "impact_unknown",
+            "requested_tools": ["get_service_metrics"],
+        }
+    )
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    with engine.connect() as connection:
+        output = connection.scalar(
+            text("""
+                SELECT output FROM agent_findings
+                WHERE raw_incident_id = :id AND agent_name = 'root_cause'
+            """),
+            {"id": incident_id},
+        )
+    assert output["investigation_route"] == "rejected"
+    assert output["investigation_objective"] == "impact_unknown"
+    assert (
+        output["requested_tools"] == output["rejected_tools"] == ["get_service_metrics"]
+    )
+    assert output["executed_tools"] == output["evidence_ids"] == []
 
 
 async def test_skip_locked_and_prefer_oldest_eligible_job(queue):

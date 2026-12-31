@@ -349,7 +349,12 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     monkeypatch.setattr(settings, "gemini_input_tokens_per_minute", 20_000)
     monkeypatch.setattr(settings, "gemini_requests_per_day", 10)
     responses = [
-        {"service_name": "checkout", "error_type": "Timeout"},
+        {
+            "investigation_objective": "alert_sufficient",
+            "requested_tools": [],
+            "service_name": "checkout",
+            "error_type": "Timeout",
+        },
         {"root_cause_hypothesis": "Synthetic cause", "root_cause_confidence": 0.9},
         {
             "severity_level": "P1",

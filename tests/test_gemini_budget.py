@@ -39,7 +39,7 @@ class FakeClock:
 
 
 def sdk_response(
-    text='{"service_name":"synthetic-checkout"}',
+    text='{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name":"synthetic-checkout"}',
     *,
     usage=None,
 ):

@@ -66,7 +66,7 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
 @pytest.mark.parametrize(
     ("name", "version", "expected"),
     [
-        (Constants.LOG_ANALYZER_PROMPT, "v1", ["synthetic raw_payload"]),
+        (Constants.LOG_ANALYZER_PROMPT, "v2", ["synthetic raw_payload"]),
         (
             Constants.ROOT_CAUSE_PROMPT,
             "v2",
@@ -131,7 +131,7 @@ def test_prompt_publishing_requires_explicit_flag(monkeypatch, capsys):
 @pytest.mark.parametrize(
     "content",
     [
-        '{"service_name": "synthetic-checkout"}',
+        '{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name": "synthetic-checkout"}',
         '{"occurrence_count": 0}',
         "invalid JSON",
     ],
@@ -226,7 +226,9 @@ def test_live_smoke_makes_at_most_one_http_attempt(monkeypatch, sdk_budget, stat
                         "content": {
                             "role": "model",
                             "parts": [
-                                {"text": '{"service_name": "synthetic-checkout"}'}
+                                {
+                                    "text": '{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name": "synthetic-checkout"}'
+                                }
                             ],
                         },
                         "finishReason": "STOP",

@@ -37,6 +37,11 @@ def make_run(outputs, error=None):
     ],
 )
 def test_schema_validity_checks_actual_output(outputs, error, score):
+    if outputs:
+        outputs = {
+            "investigation_objective": "alert_sufficient",
+            "requested_tools": [],
+        } | outputs
     example = Example(id=uuid4(), dataset_id=uuid4(), inputs={})
     assert (
         schema_validity_evaluator(make_run(outputs, error), example)["score"] == score

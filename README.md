@@ -27,13 +27,13 @@ The demo uses shared role keys with role-level access. Broader exposure requires
 
 ### Database upgrade
 
-When upgrading from Task 20, pause new submissions and let the old worker finish jobs with saved diagnoses. The Task 21 prompt changes the signature used to replay a diagnosis. Check for active work and saved diagnoses before switching versions.
+Before switching to or from Task 22, pause new submissions and let the current worker finish jobs with saved stages. The updated extraction prompt and schema change the replay signature from the first stage onward. Check for active work and saved stages before switching versions.
 
 ```sql
 SELECT id, status, available_at
 FROM raw_incidents
 WHERE status = 'running'
-   OR (status IN ('queued', 'failed') AND jsonb_array_length(stage_checkpoints) >= 2);
+   OR (status IN ('queued', 'failed') AND jsonb_array_length(stage_checkpoints) >= 1);
 ```
 
 Allow deferred jobs to resume and review eligible failures with the old worker. Stop the worker and repeat the check before migration. Keep the saved checkpoints and request counters intact.
@@ -73,6 +73,10 @@ Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployme
 The read-only `search_logs` handler searches the bound synthetic fixture. It ranks normalized error matches first, then matching stack frames, newest timestamps, and ascending evidence IDs. Recent in-scope logs can supply context when neither hint matches. Repeated redacted lines from the same source keep one representative, while identical lines from separate sources remain distinct. Excerpts are redacted before clipping to 240 characters. Log text stays data in the structured response.
 
 Use `investigation_session(scope, fixture)` from `app.mcp_client.investigation_mcp_client` as an async context manager. It starts one local FastMCP subprocess and binds the application's synthetic `CaseTelemetry` to the investigation. Call `await client.call({"tool": "search_logs", "limit": 3})` inside the context. The client validates each result and returns `unavailable` for protocol errors, malformed output or a two-second tool timeout. Exiting the context closes the session and reaps the child. The child environment uses the MCP SDK's OS allowlist and a fixed project import path. Its temporary working directory isolates the session from the project's `.env`. GitHub tools run in a separate subprocess. Worker integration is scheduled for Task 25.
+
+The first model request extracts incident fields and returns an objective code and zero to two ordered, distinct tool names. The graph skips MCP for an empty list. An extra tool, duplicate, unknown name or argument invalidates the whole response before dispatch. The attempt log records rejected names with unknown values masked.
+
+To run reads in the graph, supply a validated `InvestigationInput` from `mcp_servers.investigation.server` as `config["configurable"]["investigation"]`. Only trusted application code can bind the scope and fixture. Without that binding, including in the current worker, requested reads are rejected and analysis continues without telemetry. The graph keeps typed results in memory. Root-cause findings store the objective, route, requested, rejected and dispatched names, and evidence IDs. A dispatched read can return empty or unavailable. A session startup failure counts as zero dispatches.
 
 ## Model and prompts
 

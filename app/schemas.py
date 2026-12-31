@@ -3,6 +3,12 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.investigation.contracts import ToolName
+
+InvestigationObjective = Literal[
+    "alert_sufficient", "cause_unknown", "impact_unknown", "change_suspected"
+]
+
 
 class IncidentCreate(BaseModel):
     raw_payload: str
@@ -88,6 +94,11 @@ class GithubActionFindingResponse(BaseModel):
 
 
 class LogAnalysisSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    investigation_objective: InvestigationObjective
+    requested_tools: list[ToolName] = Field(max_length=2)
+
     service_name: Optional[str] = Field(
         default=None, description="Name of the affected service"
     )
@@ -109,6 +120,13 @@ class LogAnalysisSchema(BaseModel):
     occurred_at: Optional[str] = Field(
         default=None, description="Timestamp when the error occurred, ISO format"
     )
+
+    @field_validator("requested_tools")
+    @classmethod
+    def distinct_tools(cls, tools: list[ToolName]) -> list[ToolName]:
+        if len(set(tools)) != len(tools):
+            raise ValueError("Duplicate investigation tool")
+        return tools
 
 
 class RootCauseSchema(BaseModel):

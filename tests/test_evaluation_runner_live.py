@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def graph(monkeypatch):
     outputs = [
-        '{"service_name":"evaluation-service","error_type":"ExampleError"}',
+        '{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name":"evaluation-service","error_type":"ExampleError"}',
         '{"root_cause_hypothesis":"Example hypothesis","root_cause_confidence":0.9}',
         '{"severity_level":"P2","severity_reasoning":"Example impact","severity_confidence":0.9}',
         '{"suggested_fix":"Check local evidence","fix_confidence":0.9,"github_issue_body":"Draft only"}',
@@ -129,6 +129,7 @@ async def test_live_adapter_replays_confirmed_stage_after_quota_pause(
     assert not (directory / "in-progress.json").exists()
     assert set(get_incident_graph().get_graph().nodes) == {
         "__start__",
+        "investigate",
         "log_analyzer",
         "root_cause",
         "severity",

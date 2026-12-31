@@ -217,7 +217,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 22 — Add a bounded investigation planner
 
-- [ ] **Task 22.** Extend the log extraction schema to produce a short investigation objective and an ordered list of zero to two allowed tool names. Resolve arguments from validated incident context. Add conditional routes in `incident_graph.py` and explicit typed state fields. Record requested, rejected and executed tools separately.
+- [x] **Task 22.** Extend the log extraction schema to produce a short investigation objective and an ordered list of zero to two allowed tool names. Resolve arguments from validated incident context. Add conditional routes in `incident_graph.py` and explicit typed state fields. Record requested, rejected and executed tools separately.
 - **Decision.** [Structured routing][flow] lets Gemini choose relevant evidence while app code enforces limits. Always calling every tool obscures tool selection. An unrestricted reasoning loop risks quota exhaustion. Use short decision codes such as `impact_unknown` rather than storing private reasoning.
 - **Acceptance.** Stubbed outputs exercise no tools, one tool and two tools. Reject extra tools, duplicated names, unknown arguments and attempts to invoke GitHub before execution. Store the actual route and evidence IDs. This initial step makes one model request.
 

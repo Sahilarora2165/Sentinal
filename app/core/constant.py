@@ -13,7 +13,7 @@ class Constants:
     READY: str = "/ready"
 
     LOG_ANALYZER_AGENT: str = "log_analyzer"
-    LOG_ANALYZER_PROMPT: str = "sentinel-log-analyzer-v1"
+    LOG_ANALYZER_PROMPT: str = "sentinel-log-analyzer-v2"
 
     ROOT_CAUSE_AGENT: str = "root_cause"
     ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer-v2"

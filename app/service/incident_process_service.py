@@ -160,7 +160,16 @@ def _build_findings(incident_id: int, final_state: Dict[str, Any]):
     agent_specs = [
         (
             "root_cause",
-            ["root_cause_hypothesis", "historical_postmortems"],
+            [
+                "root_cause_hypothesis",
+                "historical_postmortems",
+                "investigation_objective",
+                "investigation_route",
+                "requested_tools",
+                "rejected_tools",
+                "executed_tools",
+                "evidence_ids",
+            ],
             "root_cause_confidence",
         ),
         (

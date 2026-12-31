@@ -439,6 +439,8 @@ class GeminiInvoker:
         except ValidationError:
             event.status = "invalid_response"
             event.reason = "schema_validation"
+            if event.stage == Constants.LOG_ANALYZER_AGENT and raw is not None:
+                event.record_rejected_plan(raw.text or "")
             raise LLMResponseValidationError() from None
         except (TimeoutError, httpx.TimeoutException):
             event.status = "provider_error"

@@ -86,6 +86,8 @@ class TestLogAnalyzerInvocation:
         self, mock_llm_factory, mock_prompt_registry, invoke
     ):
         expected = LogAnalysisSchema(
+            investigation_objective="alert_sufficient",
+            requested_tools=[],
             service_name="payments-api",
             error_type="DatabaseConnectionError",
             stack_trace="psycopg2.OperationalError: connection refused",
@@ -110,14 +112,17 @@ class TestLogAnalyzerInvocation:
             {"raw_payload": "synthetic raw log"},
         )
 
-    async def test_returns_response_when_all_fields_are_none(
+    async def test_returns_response_when_extracted_log_fields_are_none(
         self, mock_llm_factory, mock_prompt_registry, invoke
     ):
-        invoke.return_value = LogAnalysisSchema()
+        invoke.return_value = LogAnalysisSchema(
+            investigation_objective="alert_sufficient", requested_tools=[]
+        )
 
-        assert (
-            await LogAnalyzerAgent().analyze_logs("vague synthetic input")
-            == LogAnalysisSchema()
+        assert await LogAnalyzerAgent().analyze_logs(
+            "vague synthetic input"
+        ) == LogAnalysisSchema(
+            investigation_objective="alert_sufficient", requested_tools=[]
         )
 
     async def test_preserves_invocation_error(
@@ -145,15 +150,35 @@ class TestLogAnalyzerInvocation:
 
 
 class TestLogAnalysisSchemaValidation:
+    @pytest.mark.parametrize(
+        "partial",
+        [{"requested_tools": []}, {"investigation_objective": "alert_sufficient"}],
+    )
+    def test_requires_explicit_plan(self, partial):
+        with pytest.raises(ValidationError):
+            LogAnalysisSchema.model_validate(partial)
+
     def test_occurrence_count_zero_raises_validation_error(self) -> None:
         with pytest.raises(ValidationError):
-            LogAnalysisSchema(occurrence_count=0)
+            LogAnalysisSchema(
+                investigation_objective="alert_sufficient",
+                requested_tools=[],
+                occurrence_count=0,
+            )
 
     def test_occurrence_count_none_is_valid(self) -> None:
 
-        schema = LogAnalysisSchema(occurrence_count=None)
+        schema = LogAnalysisSchema(
+            investigation_objective="alert_sufficient",
+            requested_tools=[],
+            occurrence_count=None,
+        )
         assert schema.occurrence_count is None
 
     def test_occurrence_count_positive_is_valid(self) -> None:
-        schema = LogAnalysisSchema(occurrence_count=1)
+        schema = LogAnalysisSchema(
+            investigation_objective="alert_sufficient",
+            requested_tools=[],
+            occurrence_count=1,
+        )
         assert schema.occurrence_count == 1
