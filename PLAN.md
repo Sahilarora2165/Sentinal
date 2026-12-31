@@ -197,7 +197,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 19 — Connect the local MCP server
 
-- [ ] **Task 19.** Register exactly the three handlers with FastMCP. Use one stdio session per investigation in `app/mcp_client/`, explicit environment allowlisting, structured result validation and a two-second per-tool deadline. Keep protocol output on stdout and diagnostics on stderr.
+- [x] **Task 19.** Register exactly the three handlers with FastMCP. Use one stdio session per investigation in `app/mcp_client/`, explicit environment allowlisting, structured result validation and a two-second per-tool deadline. Keep protocol output on stdout and diagnostics on stderr.
 - **Decision.** [Stdio][stdio] matches the existing project and needs no listening port. Per-call processes add launch time. A long-lived server complicates case isolation. Keep the GitHub tool in a separate process and exclude all credentials from the read server.
 - **Acceptance.** Start a real subprocess, discover exactly three read tools and call each end to end. Force a malformed result, MCP error, timeout and early exit. Return a typed unavailable status and clean up the child process. No GitHub operation is discoverable and no API key is inherited.
 

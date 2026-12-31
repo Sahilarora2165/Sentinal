@@ -53,7 +53,9 @@ A tool request names one of three read-only tools and may lower its result limit
 
 Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployment evidence keeps its fixture record ID. Metric evidence is identified by its bound scope and window.
 
-The read-only `search_logs` handler searches the bound synthetic fixture. It ranks normalized error matches first, then matching stack frames, newest timestamps, and ascending evidence IDs. Recent in-scope logs can supply context when neither hint matches. Repeated redacted lines from the same source keep one representative, while identical lines from separate sources remain distinct. Excerpts are redacted before clipping to 240 characters. Log text stays data in the structured response. The production MCP server will register the handler in Task 19.
+The read-only `search_logs` handler searches the bound synthetic fixture. It ranks normalized error matches first, then matching stack frames, newest timestamps, and ascending evidence IDs. Recent in-scope logs can supply context when neither hint matches. Repeated redacted lines from the same source keep one representative, while identical lines from separate sources remain distinct. Excerpts are redacted before clipping to 240 characters. Log text stays data in the structured response.
+
+Use `investigation_session(scope, fixture)` from `app.mcp_client.investigation_mcp_client` as an async context manager. It starts one local FastMCP subprocess and binds the application's synthetic `CaseTelemetry` to the investigation. Call `await client.call({"tool": "search_logs", "limit": 3})` inside the context. The client validates each result and returns `unavailable` for protocol errors, malformed output or a two-second tool timeout. Exiting the context closes the session and reaps the child. The child environment uses the MCP SDK's OS allowlist and a fixed project import path. Its temporary working directory isolates the session from the project's `.env`. GitHub tools run in a separate subprocess. Worker integration is scheduled for Task 25.
 
 ## Model and prompts
 
