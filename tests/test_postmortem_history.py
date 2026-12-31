@@ -1,3 +1,4 @@
+from io import StringIO
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from alembic import command
 from app.core.exception import EmbeddingServiceError, RetrievalServiceError
+from app.core.logger import logger
+from app.core.settings import settings
 from app.models.postmortem import Postmortem
 from app.service import embedding_service
 from app.service.retrieval_service import RetrievalService
@@ -28,6 +31,22 @@ def test_bge_embedding_requires_768_dimensions(monkeypatch):
     with pytest.raises(EmbeddingServiceError, match="768-dimensional embedding"):
         embeddings.embed_text("synthetic incident")
     assert len(embeddings.embed_text("synthetic incident")) == 768
+
+
+def test_programmatic_migrations_preserve_application_logging(monkeypatch, caplog):
+    monkeypatch.setattr(settings, "database_url", "postgresql://localhost/offline")
+    config = Config("alembic.ini", output_buffer=StringIO())
+    logger.addHandler(caplog.handler)
+    try:
+        command.upgrade(config, "fe34ad840c19:1cc3c37a4cb1", sql=True)
+        logger.error("Synthetic event after upgrade")
+        command.downgrade(config, "1cc3c37a4cb1:fe34ad840c19", sql=True)
+        logger.error("Synthetic event after downgrade")
+    finally:
+        logger.removeHandler(caplog.handler)
+
+    assert "Synthetic event after upgrade" in caplog.messages
+    assert "Synthetic event after downgrade" in caplog.messages
 
 
 @pytest.fixture

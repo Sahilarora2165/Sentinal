@@ -27,11 +27,22 @@ The demo uses shared role keys with role-level access. Broader exposure requires
 
 ### Database upgrade
 
+When upgrading from Task 20, pause new submissions and let the old worker finish jobs with saved diagnoses. The Task 21 prompt changes the signature used to replay a diagnosis. Check for active work and saved diagnoses before switching versions.
+
+```sql
+SELECT id, status, available_at
+FROM raw_incidents
+WHERE status = 'running'
+   OR (status IN ('queued', 'failed') AND jsonb_array_length(stage_checkpoints) >= 2);
+```
+
+Allow deferred jobs to resume and review eligible failures with the old worker. Stop the worker and repeat the check before migration. Keep the saved checkpoints and request counters intact.
+
 Stop the API before running `uv run --frozen alembic upgrade head` against the configured PostgreSQL database with pgvector. Task 12's migration locks the incident tables, preserves existing incident data, and assigns old rows reserved delivery keys without hashing historical payloads. Duplicate or orphaned parsed rows cause the upgrade to roll back with the affected raw incident ID. Review and resolve those records before retrying. Downgrading to `e13aa9d56a98` keeps incident rows and removes delivery keys, digests and the new constraints.
 
 Task 13 adds the queue columns and maps old `processed` rows to `completed`, preserving saved analyses and findings. Downgrading to `06d26f3a9c12` removes the queue metadata and converts queued, running and failed rows to pending. Requeue those incidents after upgrading again.
 
-To run the database acceptance checks, set `SENTINEL_TEST_DATABASE_URL` to a disposable PostgreSQL database with pgvector installed in `public`. Use a synchronous `postgresql://` URL and a role allowed to create schemas. Run `uv run --frozen pytest -q tests/test_incident_delivery_postgresql.py tests/test_incident_queue_postgresql.py tests/test_incident_worker_postgresql.py`.
+To run the database acceptance checks, set `SENTINEL_TEST_DATABASE_URL` to a disposable PostgreSQL database with pgvector installed in `public`. Use a synchronous `postgresql://` URL and a role allowed to create schemas. Run `uv run --frozen pytest -q tests/test_incident_*_postgresql.py tests/test_postmortem_history.py`.
 
 ### Analysis worker
 
