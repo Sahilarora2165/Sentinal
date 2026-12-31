@@ -191,7 +191,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 18 — Find recent deployments
 
-- [ ] **Task 18.** Implement `list_deployments` over the preceding 60 minutes, returning at most three matching events with version, state, time and sanitized change summary. Tie-break on immutable event ID.
+- [x] **Task 18.** Implement `list_deployments` over the preceding 60 minutes, returning at most three matching events with version, state, time and sanitized change summary. Tie-break on immutable event ID.
 - **Decision.** Deployment history provides a time correlation at no API cost. A live GitHub integration would require more credentials and nondeterministic fixtures. A recent release alone cannot establish a cause. See [tool result validation][tools].
 - **Acceptance.** Include a failed rollout, a rollback, an unrelated service, a future deployment and no deployment. Check ordering, inclusive time bounds, redaction and empty output. No handler emits a diagnosis or expected case label.
 
