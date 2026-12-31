@@ -12,7 +12,7 @@ from functools import cache
 from hashlib import sha256
 from random import uniform
 from time import monotonic, time
-from typing import Any, Protocol, TypedDict, TypeVar
+from typing import Any, NotRequired, Protocol, TypedDict, TypeVar
 from uuid import uuid4
 
 import httpx
@@ -26,6 +26,7 @@ from google.genai.types import (
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, ValidationError
 
+from app.core.constant import Constants
 from app.core.exception import (
     LLMBudgetError,
     LLMInputError,
@@ -50,6 +51,7 @@ JOB_DEADLINE = 90.0
 class GeminiStageCheckpoint(TypedDict):
     signature: str
     output: dict[str, Any]
+    recurrence_count: NotRequired[int]
 
 
 class GeminiJobJournal(Protocol):
@@ -330,7 +332,16 @@ class GeminiInvoker:
                         for key, value in response.model_dump(mode="json").items()
                     }
                     response = schema.model_validate(output)
-                    await journal.save_stage({"signature": signature, "output": output})
+                    checkpoint: GeminiStageCheckpoint = {
+                        "signature": signature,
+                        "output": output,
+                    }
+                    recurrence_count = inputs.get("recurrence_count")
+                    if stage == Constants.ROOT_CAUSE_AGENT and isinstance(
+                        recurrence_count, int
+                    ):
+                        checkpoint["recurrence_count"] = recurrence_count
+                    await journal.save_stage(checkpoint)
                     job.stage_index += 1
                 return response
 

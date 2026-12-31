@@ -9,23 +9,6 @@ from app.agentic_workflow.nodes.agent_node import AgentNode
 from app.agentic_workflow.nodes.root_cause_node import RootCauseNode
 from app.agentic_workflow.state.incident_state import IncidentState
 
-MAX_ROOT_CAUSE_RETRIES = 1
-
-
-def route_after_root_cause(state: IncidentState) -> str:
-    confidence = state.get("root_cause_confidence")
-    grounded = state.get("rag_grounded", False)
-    retry_count = state.get("root_cause_retry_count", 0) or 0
-
-    if (
-        confidence is not None
-        and confidence < 0.4
-        and not grounded
-        and retry_count < MAX_ROOT_CAUSE_RETRIES
-    ):
-        return "retry"
-    return "continue"
-
 
 class IncidentGraphBuilder:
     def __init__(self):
@@ -46,11 +29,7 @@ class IncidentGraphBuilder:
     def _register_edges(self) -> None:
         self._graph.set_entry_point("log_analyzer")
         self._graph.add_edge("log_analyzer", "root_cause")
-        self._graph.add_conditional_edges(
-            "root_cause",
-            route_after_root_cause,
-            {"retry": "root_cause", "continue": "severity"},
-        )
+        self._graph.add_edge("root_cause", "severity")
         self._graph.add_edge("severity", "remediation")
         self._graph.add_edge("remediation", END)
 

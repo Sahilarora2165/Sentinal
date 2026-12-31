@@ -64,28 +64,31 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
 
 
 @pytest.mark.parametrize(
-    ("name", "expected"),
+    ("name", "version", "expected"),
     [
-        (Constants.LOG_ANALYZER_PROMPT, ["synthetic raw_payload"]),
+        (Constants.LOG_ANALYZER_PROMPT, "v1", ["synthetic raw_payload"]),
         (
             Constants.ROOT_CAUSE_PROMPT,
+            "v2",
             [
                 "Recurrence count: 3",
-                "RELATED POSTMORTEMS",
+                "HISTORICAL POSTMORTEMS (ANALOGIES)",
                 "synthetic retrieved_context",
             ],
         ),
         (
             Constants.SEVERITY_PROMPT,
+            "v1",
             ["synthetic root_cause_hypothesis", "Classify the severity."],
         ),
         (
             Constants.REMEDIATION_PROMPT,
+            "v1",
             ["synthetic severity_reasoning", "Provide a suggested fix"],
         ),
     ],
 )
-def test_local_prompt_renders_without_langsmith(monkeypatch, name, expected):
+def test_local_prompt_renders_without_langsmith(monkeypatch, name, version, expected):
     pull = Mock(side_effect=AssertionError("LangSmith pull must remain offline"))
     monkeypatch.setattr(Client, "pull_prompt", pull)
     prompt = PromptRegistry().get_prompt(name)
@@ -94,7 +97,7 @@ def test_local_prompt_renders_without_langsmith(monkeypatch, name, expected):
 
     messages = prompt.format_messages(**inputs)
 
-    assert name.endswith("-v1")
+    assert name.endswith(f"-{version}")
     assert [message.type for message in messages] == ["system", "human"]
     assert messages[0].text.startswith("You are")
     assert all(value in messages[1].text for value in expected)

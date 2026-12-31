@@ -211,7 +211,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 21 — Supply historical evidence and verified resolutions
 
-- [ ] **Task 21.** Extend `retrieval_service.py` and `root_cause_agent.py` to return stable postmortem IDs, redacted summaries and distances. Keep local BGE and top two exact cosine results. Start with the existing strict 0.35 distance limit. Include matching prior resolutions only from curated postmortems or explicitly verified records. Pass actual recurrence, including zero.
+- [x] **Task 21.** Extend `retrieval_service.py` and `root_cause_agent.py` to return stable postmortem IDs, redacted summaries and distances. Keep local BGE and top two exact cosine results. Start with the existing strict 0.35 distance limit. Include matching prior resolutions only from curated postmortems or explicitly verified records. Pass actual recurrence, including zero.
 - **Decision.** [Exact pgvector search][vector] is appropriate for the 15 seed documents. Approximate indexing and reranking complicate this small corpus. Keep analogy separate from current observations. A suggested fix or closed issue is insufficient evidence of resolution.
 - **Acceptance.** Seed twice without duplication. Validate the 768-dimensional embedding contract. Test a known match, an unrelated match, absence, a zero recurrence and a repeated incident. A historical match cannot independently set `rag_grounded` or confirm a current cause. Keep broad retrieval disabled unless a development experiment justifies it.
 

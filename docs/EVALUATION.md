@@ -63,7 +63,7 @@ A temporary quota pause exits with code 75 and prints the next eligible UTC time
 
 ### Live development runs
 
-Use a disposable, pre-seeded PostgreSQL database with pgvector and set its connection URL in the `EVALUATION_DATABASE_URL` environment variable. The runner accepts the synthetic postmortems from the inherited and development history files. It fingerprints the actual read-only rows and vectors before inference and checks the same snapshot for every case. The application database URL is separate.
+Use a disposable, pre-seeded PostgreSQL database with pgvector and set its connection URL in the `EVALUATION_DATABASE_URL` environment variable. The runner accepts the synthetic postmortems from the inherited and development history files. Apply the current migration and rerun the curated seed when upgrading an existing evaluation database. The runner fingerprints the read-only corpus rows and vectors using the frozen baseline format and also checks their verified resolution metadata against the seed for every case. The application database URL is separate.
 
 Verify the Gemini project's free access and configure its `GOOGLE_API_KEY`, `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, `GEMINI_REQUESTS_PER_DAY`, and shared `GEMINI_BUDGET_PATH` in the application settings. The live command requires an explicit run ID and a total attempt cap in addition to those project limits. For example, use a five-attempt ceiling for a one-case smoke test.
 

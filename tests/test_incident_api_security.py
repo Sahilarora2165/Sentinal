@@ -331,9 +331,11 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     db.execute.return_value.all.return_value = [
         (
             Postmortem(
+                id=42,
                 service_name="checkout",
                 error_type="Timeout",
                 summary=f"Past evidence: {CANARY}",
+                verified_resolution=f"Restored an earlier release. Contact {EMAIL}",
             ),
             0.2,
         )
@@ -381,11 +383,17 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
         get_gemini_invoker.cache_clear()
         get_incident_graph.cache_clear()
 
-    assert result["rag_grounded"] is True
+    assert result["rag_grounded"] is False
+    assert result["historical_postmortems"][0]["postmortem_id"] == 42
+    findings = process_repo.save_processed_incident.await_args.args[2]
+    assert (
+        findings[0].output["historical_postmortems"] == result["historical_postmortems"]
+    )
     assert send.await_count == 4
     prompts = [call.kwargs["contents"] for call in send.await_args_list]
     assert "Synthetic checkout timeout" in prompts[0]
     assert "Past evidence:" in prompts[1]
+    assert "Verified prior resolution: Restored an earlier release." in prompts[1]
     assert "[REDACTED]" in prompts[0] and "[REDACTED]" in prompts[1]
     visible = (
         stored_input

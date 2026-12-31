@@ -1,5 +1,7 @@
 from typing import Literal, Optional, TypedDict
 
+from app.service.retrieval_service import HistoricalPostmortem
+
 
 class IncidentState(TypedDict):
     raw_incident_id: int
@@ -13,6 +15,7 @@ class IncidentState(TypedDict):
     occurred_at: Optional[str]
     root_cause_hypothesis: Optional[str]
     root_cause_confidence: Optional[float]
+    historical_postmortems: Optional[list[HistoricalPostmortem]]
     rag_grounded: Optional[bool]
     root_cause_retry_count: Optional[int]  # None until the first attempt completes
     recurrence_count: Optional[int]

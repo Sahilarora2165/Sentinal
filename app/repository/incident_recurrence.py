@@ -1,14 +1,41 @@
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.incident_recurrence_group import IncidentRecurrenceGroup
 from app.models.parsed_incident import ParsedIncident
+from app.models.raw_incident import RawIncident
 from app.utils.fingerprint import compute_recurrence_fingerprint
 
 RECURRENCE_WINDOW = timedelta(minutes=30)
+
+
+async def read_prior_recurrence(
+    db: AsyncSession, incident_id: int, fingerprint: str
+) -> int:
+    """Read committed prior occurrences without holding locks across inference."""
+    assigned = (
+        select(ParsedIncident.recurrence_count)
+        .where(ParsedIncident.raw_incident_id == incident_id)
+        .scalar_subquery()
+    )
+    group = IncidentRecurrenceGroup
+    active = (
+        select(group.occurrence_count)
+        .select_from(group, RawIncident)
+        .where(
+            group.fingerprint == fingerprint,
+            RawIncident.id == incident_id,
+            RawIncident.received_at.between(
+                group.last_seen_at - RECURRENCE_WINDOW,
+                group.last_seen_at + RECURRENCE_WINDOW,
+            ),
+        )
+        .scalar_subquery()
+    )
+    return await db.scalar(select(func.coalesce(assigned, active, 0))) or 0
 
 
 async def assign_recurrence(

@@ -4,6 +4,7 @@ from typing import Final
 class Constants:
     GEMINI_3_1: Final[str] = "gemini-3.1-flash-lite"
     EMBED_MODEL: Final[str] = "BAAI/bge-base-en-v1.5"
+    EMBEDDING_DIMENSIONS: Final[int] = 768
 
     API_V1: Final[str] = "/api/v1"
     HEALTH: str = "/health"
@@ -15,7 +16,7 @@ class Constants:
     LOG_ANALYZER_PROMPT: str = "sentinel-log-analyzer-v1"
 
     ROOT_CAUSE_AGENT: str = "root_cause"
-    ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer-v1"
+    ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer-v2"
 
     SEVERITY_AGENT: str = "severity"
     SEVERITY_PROMPT: str = "sentinel-severity-analyzer-v1"

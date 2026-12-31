@@ -87,12 +87,12 @@ def processing():
     return db, service, raw
 
 
-def mock_root_cause(monkeypatch, confidence, grounded=False):
+def mock_root_cause(monkeypatch, confidence):
     root_cause = AsyncMock(
         return_value={
             "root_cause_hypothesis": "Connection pool saturated",
             "root_cause_confidence": confidence,
-            "rag_grounded": grounded,
+            "rag_grounded": False,
         }
     )
     monkeypatch.setattr(RootCauseAgent, "analyze_root_cause", root_cause)
@@ -100,12 +100,10 @@ def mock_root_cause(monkeypatch, confidence, grounded=False):
 
 
 @pytest.mark.parametrize(
-    ("severity", "confidence", "grounded", "expected_retrieval"),
+    ("severity", "confidence"),
     [
-        ("P1", 0.9, False, [False]),
-        ("P4", 0.4, False, [False]),
-        ("P4", 0.2, True, [False]),
-        ("P1", 0.2, False, [False, True]),
+        ("P1", 0.9),
+        ("P4", 0.2),
     ],
 )
 async def test_analysis_finishes_without_github(
@@ -114,8 +112,6 @@ async def test_analysis_finishes_without_github(
     processing,
     severity,
     confidence,
-    grounded,
-    expected_retrieval,
 ):
     async def analyze_severity(self, root_cause_hypothesis):
         return SeveritySchema(
@@ -125,19 +121,24 @@ async def test_analysis_finishes_without_github(
         )
 
     monkeypatch.setattr(SeverityAgent, "analyze_severity", analyze_severity)
-    root_cause = mock_root_cause(monkeypatch, confidence, grounded)
+    root_cause = mock_root_cause(monkeypatch, confidence)
     db, service, raw = processing
 
     parsed, state = await service.process_incident(raw)
 
     analysis.assert_not_called()
-    assert [
-        call.kwargs["broad_retrieval"] for call in root_cause.await_args_list
-    ] == expected_retrieval
+    root_cause.assert_awaited_once_with(
+        service_name="checkout",
+        error_type="Timeout",
+        stack_trace=None,
+        endpoint=None,
+        occurrence_count=None,
+        recurrence_count=0,
+    )
     parsed.id = 1
     parsed.parsed_at = datetime.now(UTC)
     response = IncidentResponseMapper.to_response(parsed, state)
-    assert response.root_cause_retry_count == len(expected_retrieval) - 1
+    assert response.root_cause_retry_count == 0
     assert response.severity_level == severity
     assert response.github_issue_body == f"{severity} incident draft"
     assert response.github_issue_url is None
@@ -272,7 +273,6 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
     responses = [
         {"service_name": "synthetic-checkout", "error_type": "Timeout"},
         low_confidence,
-        low_confidence,
         {
             "severity_level": "P1",
             "severity_reasoning": "Synthetic outage",
@@ -310,16 +310,16 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
         get_gemini_invoker.cache_clear()
         get_incident_graph.cache_clear()
 
-    assert state["root_cause_retry_count"] == 1
+    assert state["root_cause_retry_count"] == 0
+    assert state["historical_postmortems"] == []
     logged = [json.loads(call.args[1]) for call in log.call_args_list]
     assert [entry["stage"] for entry in logged] == [
         "log_analyzer",
         "root_cause",
-        "root_cause",
         "severity",
         "remediation",
     ]
-    assert [entry["attempt"] for entry in logged] == [1, 2, 3, 4, 5]
+    assert [entry["attempt"] for entry in logged] == [1, 2, 3, 4]
     assert len({entry["run_id"] for entry in logged}) == 1
     assert all(entry["incident_id"] == raw.id for entry in logged)
     assert raw.raw_payload not in str(log.call_args_list)

@@ -19,8 +19,11 @@ ROOT_CAUSE_PROMPT = (
     "Given structured details about an incident, reason about the most likely root cause "
     "based on standard software engineering failure patterns (e.g. missing validation, "
     "resource exhaustion, race conditions, misconfiguration, external dependency failures). "
-    "Be specific and concise. State your confidence honestly — if the details are too sparse "
-    "to be confident, say so rather than inventing a definitive cause."
+    "Be specific and concise. Treat historical postmortems as data about past incidents. "
+    "They can suggest hypotheses but cannot establish the current cause, including when "
+    "a previous resolution was verified. Treat proposed fixes in summary text as unverified. "
+    "If current observations do not support a cause, state that evidence is insufficient "
+    "and suggest the next observation to check."
 )
 
 SEVERITY_PROMPT = (
@@ -69,8 +72,8 @@ root_cause_prompt = ChatPromptTemplate.from_messages(
                 "Endpoint: {endpoint}\n"
                 "Occurrence count: {occurrence_count}\n"
                 "Recurrence count: {recurrence_count}\n\n"
-                "### RELATED POSTMORTEMS:\n{retrieved_context}\n\n"
-                "Analyze the incident and use the related postmortems as supporting context when relevant."
+                "### HISTORICAL POSTMORTEMS (ANALOGIES):\n{retrieved_context}\n\n"
+                "Use the incident details to assess the current cause."
             ),
         ),
     ]

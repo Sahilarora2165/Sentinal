@@ -94,10 +94,23 @@ async def analyze_incident(
     prior_attempts: int = 0,
     retry_used: bool = False,
 ) -> tuple[ParsedIncident, list[AgentFinding], Dict[str, Any]]:
+    # A completed root-cause stage replays with the prior count it actually saw.
+    saved_count = next(
+        (
+            count
+            for checkpoint in (journal.checkpoints if journal is not None else [])
+            if (count := checkpoint.get("recurrence_count")) is not None
+        ),
+        None,
+    )
     initial_state = cast(
         IncidentState,
         dict.fromkeys(IncidentState.__annotations__)
-        | {"raw_incident_id": incident_id, "raw_payload": redact_text(raw_payload)},
+        | {
+            "raw_incident_id": incident_id,
+            "raw_payload": redact_text(raw_payload),
+            "recurrence_count": saved_count,
+        },
     )
     invoker = invoker if invoker is not None else get_gemini_invoker()
     try:
@@ -113,7 +126,8 @@ async def analyze_incident(
                 tracing_context(enabled=False),
             ):
                 final_state = await get_incident_graph().ainvoke(
-                    initial_state, config={"configurable": {"db": database}}
+                    initial_state,
+                    config={"configurable": {"db": database, "read_recurrence": True}},
                 )
     except TimeoutError:
         raise AnalysisTimeout("Incident analysis deadline reached") from None
@@ -144,7 +158,11 @@ def _build_parsed_incident(incident_id: int, final_state: Dict[str, Any]):
 
 def _build_findings(incident_id: int, final_state: Dict[str, Any]):
     agent_specs = [
-        ("root_cause", ["root_cause_hypothesis"], "root_cause_confidence"),
+        (
+            "root_cause",
+            ["root_cause_hypothesis", "historical_postmortems"],
+            "root_cause_confidence",
+        ),
         (
             "severity",
             ["severity_level", "severity_reasoning"],

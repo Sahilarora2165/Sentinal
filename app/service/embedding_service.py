@@ -2,6 +2,7 @@
 import time
 from functools import lru_cache
 
+from app.core.constant import Constants
 from app.core.exception import EmbeddingServiceError
 from app.core.logger import logger
 from app.utils.model_cache import get_embedding_model
@@ -24,12 +25,15 @@ class EmbeddingService:
         try:
             t0 = time.time()
             embedding = self.model.embed_query(text)
-            t1 = time.time()
-            logger.debug(f"Embedded text ({len(text)} chars) in {t1 - t0:.3f}s")
-            return embedding
         except Exception as e:
             logger.error("Embedding failed for text of length %s", len(text))
             raise EmbeddingServiceError("Failed to generate embedding") from e
+        if len(embedding) != Constants.EMBEDDING_DIMENSIONS:
+            raise EmbeddingServiceError(
+                f"Expected a {Constants.EMBEDDING_DIMENSIONS}-dimensional embedding"
+            )
+        logger.debug(f"Embedded text ({len(text)} chars) in {time.time() - t0:.3f}s")
+        return embedding
 
 
 @lru_cache

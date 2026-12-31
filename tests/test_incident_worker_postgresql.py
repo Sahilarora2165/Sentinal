@@ -162,6 +162,8 @@ async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
     assert await worker.run_once()
     assert await worker.run_once()
     assert send.await_count == 8
+    assert "Recurrence count: 0\n" in send.await_args_list[1].kwargs["contents"]
+    assert "Recurrence count: 1\n" in send.await_args_list[5].kwargs["contents"]
     assert "Occurrence count: 1\n" in send.await_args_list[2].kwargs["contents"]
     assert "Occurrence count: 100\n" in send.await_args_list[6].kwargs["contents"]
 
@@ -367,6 +369,49 @@ async def test_quota_pauses_preserve_completed_stages(queue, gemini):
     assert send.await_count == 4
     assert job.stage_checkpoints == []
     assert len(results(engine)[0]) == 1
+
+
+async def test_quota_resume_preserves_recurrence_seen_at_diagnosis(queue, gemini):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    fields = {
+        "service_name": "checkout",
+        "environment": "prod",
+        "error_type": "Timeout",
+        "endpoint": "/orders/123",
+    }
+    send, build = gemini
+    send.side_effect = model_responses(extraction=fields)
+    worker = IncidentWorker(repository, invoker=build(clock, rpm=2))
+
+    assert await worker.run_once()
+    paused = read_job(engine, incident_id)
+    assert paused.status == "queued"
+    assert paused.stage_checkpoints[-1]["recurrence_count"] == 0
+
+    other_id = enqueue(engine)
+    other_claim = await repository.claim_next()
+    assert other_claim is not None and other_claim.incident_id == other_id
+    assert await repository.finalize(
+        other_claim,
+        ParsedIncident(raw_incident_id=other_id, fingerprint="synthetic", **fields),
+        [],
+    )
+
+    clock.advance(61)
+    assert await worker.run_once()
+    assert read_job(engine, incident_id).status == "completed"
+    assert send.await_count == 4
+    with engine.connect() as db:
+        assert (
+            db.scalar(
+                text(
+                    "SELECT recurrence_count FROM parsed_incidents WHERE raw_incident_id = :id"
+                ),
+                {"id": incident_id},
+            )
+            == 1
+        )
 
 
 async def test_provider_quota_deferral_does_not_reset_the_transient_retry(

@@ -75,6 +75,12 @@ Gemini events go to the application log with run and incident IDs, prompt and sc
 
 The optional Gemini smoke check uses one synthetic extraction request. First confirm free access for the configured key's project and sufficient project quota in [Google AI Studio](https://aistudio.google.com/rate-limit?timeRange=last-28-days) under the [evaluation protocol](docs/EVALUATION.md#free-tier-execution). Then run `uv run --frozen python -m script.check_gemini --verified-free-tier`.
 
+### Postmortem history
+
+Apply `uv run --frozen alembic upgrade head`, then run `uv run --frozen python -m script.seed_postmortems` to load the 15 curated synthetic postmortems. Rerunning the seed preserves existing IDs and fills missing verification metadata for exact seed records. Add a `verified_resolution` only when the historical resolution is explicitly verified. A proposed fix or a closed issue alone provides insufficient verification.
+
+Root-cause analysis uses local BGE embeddings and retrieves up to two exact cosine matches at distances of 0.35 or less. Findings record the redacted summaries, IDs and distances as historical analogies. Verified prior resolutions are available when the service and error type match. The prompt receives the committed prior-occurrence count visible when diagnosis starts. Recurrence membership still commits atomically with findings.
+
 ## Provenance
 
 The application is based on ARUN NIVAAS AR C's [Sentinel Incident Response repository](https://github.com/arun-nivaas/Sentinel-incident-response/tree/ff8803964841a804d634ec7236626f8f989de5a5). The incident API, analysis workflow, postmortem retrieval, and GitHub MCP integration come from that upstream project. The original MIT terms and copyright notice are in [LICENSE](LICENSE).
