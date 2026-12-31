@@ -24,6 +24,7 @@ from app.core.exception import (
     RetrievalServiceError,
 )
 from app.core.settings import settings
+from app.investigation.diagnosis import CurrentEvidence
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
 from app.mapper.incident_response_mapper import IncidentResponseMapper
@@ -32,7 +33,7 @@ from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
 from app.repository.incident_process_repository import IncidentProcessRepository
-from app.schemas import LogAnalysisSchema, RemediationSchema, SeveritySchema
+from app.schemas import Citation, LogAnalysisSchema, RemediationSchema, SeveritySchema
 from app.service.incident_process_service import IncidentProcessService
 from app.utils import response_log
 
@@ -95,6 +96,12 @@ def processing():
 def mock_root_cause(monkeypatch, confidence):
     root_cause = AsyncMock(
         return_value={
+            "diagnosis_status": "diagnosed",
+            "cause_code": "pool_exhaustion",
+            "next_check": None,
+            "citations": [Citation(evidence_id="alert-1", excerpt="checkout timeout")],
+            "cited_evidence_ids": ["alert-1"],
+            "evidence_checks": ["excerpt_match"],
             "root_cause_hypothesis": "Connection pool saturated",
             "root_cause_confidence": confidence,
             "rag_grounded": False,
@@ -139,6 +146,8 @@ async def test_analysis_finishes_without_github(
         endpoint=None,
         occurrence_count=None,
         recurrence_count=0,
+        evidence=CurrentEvidence({"alert-1": raw.raw_payload}),
+        objective="alert_sufficient",
     )
     parsed.id = 1
     parsed.parsed_at = datetime.now(UTC)
@@ -272,6 +281,10 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
     monkeypatch.setattr(settings, "gemini_input_tokens_per_minute", 20000)
     monkeypatch.setattr(settings, "gemini_requests_per_day", 10)
     low_confidence = {
+        "diagnosis_status": "diagnosed",
+        "cause_code": "dependency_timeout",
+        "citations": [{"evidence_id": "alert-1", "excerpt": "checkout timeout"}],
+        "unresolved_contradiction": False,
         "root_cause_hypothesis": "Synthetic cause",
         "root_cause_confidence": 0.2,
     }
@@ -315,13 +328,22 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
     get_gemini_invoker.cache_clear()
     get_incident_graph.cache_clear()
     try:
-        _, state = await service.process_incident(raw)
+        parsed, state = await service.process_incident(raw)
     finally:
         get_gemini_invoker.cache_clear()
         get_incident_graph.cache_clear()
 
     assert state["root_cause_retry_count"] == 0
     assert state["historical_postmortems"] == []
+    parsed.id = 1
+    parsed.parsed_at = datetime.now(UTC)
+    mapped = IncidentResponseMapper.to_response(parsed, state)
+    assert mapped.diagnosis_status == "diagnosed"
+    assert mapped.cited_evidence_ids == ["alert-1"]
+    assert mapped.evidence_checks == ["excerpt_match"]
+    assert mapped.citations[0].excerpt == "checkout timeout"
+    assert mapped.cause_code == "dependency_timeout"
+    assert mapped.next_check is None
     logged = [json.loads(call.args[1]) for call in log.call_args_list]
     assert [entry["stage"] for entry in logged] == [
         "log_analyzer",

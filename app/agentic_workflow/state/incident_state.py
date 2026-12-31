@@ -1,8 +1,9 @@
 from typing import Literal, Optional, TypedDict
 
 from app.investigation.contracts import ToolName, ToolResult
-from app.schemas import InvestigationObjective
+from app.schemas import Citation, DiagnosisStatus, InvestigationObjective
 from app.service.retrieval_service import HistoricalPostmortem
+from evaluation.case_contract import CauseCode
 
 
 class IncidentState(TypedDict):
@@ -22,6 +23,12 @@ class IncidentState(TypedDict):
     endpoint: Optional[str]
     occurrence_count: Optional[int]
     occurred_at: Optional[str]
+    diagnosis_status: DiagnosisStatus
+    cause_code: CauseCode | None
+    citations: list[Citation]
+    cited_evidence_ids: list[str]
+    evidence_checks: list[str]
+    next_check: str | None
     root_cause_hypothesis: Optional[str]
     root_cause_confidence: Optional[float]
     historical_postmortems: Optional[list[HistoricalPostmortem]]

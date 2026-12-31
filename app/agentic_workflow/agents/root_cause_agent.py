@@ -13,9 +13,10 @@ from app.core.exception import (
 )
 from app.core.prompt_registry import PromptRegistry
 from app.core.settings import settings
+from app.investigation.diagnosis import CurrentEvidence
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
-from app.schemas import RootCauseSchema
+from app.schemas import InvestigationObjective, RootCauseSchema
 from app.service.embedding_service import EmbeddingService
 from app.service.retrieval_service import RetrievalService
 
@@ -47,6 +48,9 @@ class RootCauseAgent:
         endpoint: Optional[str],
         occurrence_count: Optional[int],
         recurrence_count: Optional[int] = None,
+        *,
+        evidence: CurrentEvidence,
+        objective: InvestigationObjective,
     ) -> Dict[str, Any]:
         query_text = f"{error_type or ''} in {service_name or ''}: {stack_trace or ''}"
         try:
@@ -82,6 +86,7 @@ class RootCauseAgent:
         context = "\n\n".join(postmortems) or (
             "No sufficiently similar past incidents found in the knowledge base."
         )
+        evidence = evidence.for_prompt()
         response = await get_gemini_invoker().invoke(
             self.llm,
             Constants.ROOT_CAUSE_AGENT,
@@ -100,12 +105,13 @@ class RootCauseAgent:
                     recurrence_count if recurrence_count is not None else "unknown"
                 ),
                 "retrieved_context": context,
+                "current_evidence": evidence.render(),
             },
             history_blocks=postmortems,
         )
+        finding = evidence.verify(response, objective)
         return {
-            "root_cause_hypothesis": response.root_cause_hypothesis,
-            "root_cause_confidence": response.root_cause_confidence,
+            **dict(finding),
             "historical_postmortems": matches,
             "rag_grounded": False,
         }

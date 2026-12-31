@@ -199,3 +199,60 @@ async def test_mcp_start_failure_does_not_count_as_execution(
     assert state["rejected_tools"] == state["executed_tools"] == []
     assert state["tool_results"][0].status == "unavailable"
     assert state["evidence_ids"] == []
+
+
+async def test_diagnosis_receives_scoped_mcp_evidence(monkeypatch, tmp_path, context):
+    from app.agentic_workflow.nodes import root_cause_node
+    from app.service.retrieval_service import RetrievalService
+
+    embedding = Mock()
+    embedding.embed_text.return_value = [0.0] * 768
+    monkeypatch.setattr(root_cause_node, "get_embedding_service", lambda: embedding)
+    monkeypatch.setattr(
+        RetrievalService, "find_similar_postmortems", AsyncMock(return_value=[])
+    )
+    model = Mock(model="gemini-fake", temperature=0, max_output_tokens=1000)
+    monkeypatch.setattr(LLMFactory, "create", lambda *_: model)
+    outputs = [
+        {
+            "investigation_objective": "cause_unknown",
+            "requested_tools": ["search_logs", "list_deployments"],
+        },
+        {
+            "diagnosis_status": "diagnosed",
+            "cause_code": "dependency_timeout",
+            "unresolved_contradiction": False,
+            "root_cause_hypothesis": "A request timed out.",
+            "citations": [{"evidence_id": "log-1", "excerpt": "Timeout"}],
+        },
+    ]
+    send = AsyncMock(
+        side_effect=[
+            GenerateContentResponse.model_validate(
+                {"candidates": [{"content": {"parts": [{"text": json.dumps(output)}]}}]}
+            )
+            for output in outputs
+        ]
+    )
+    model.client.aio.models.generate_content = send
+    invoker = GeminiInvoker(GeminiQuota(tmp_path / "quota", QuotaLimits(5, 20000, 5)))
+    with use_gemini_invoker(invoker), invoker.job(23):
+        state = (
+            await IncidentGraphBuilder()
+            .build()
+            .ainvoke(
+                cast(
+                    IncidentState,
+                    {"raw_incident_id": 23, "raw_payload": "Checkout failed"},
+                ),
+                config={"configurable": {"investigation": context}},
+                interrupt_before=["severity"],
+            )
+        )
+    assert send.await_count == 2
+    prompt = send.await_args_list[1].kwargs["contents"]
+    assert "log-1" in prompt and "Timeout" in prompt and "Release failed" in prompt
+    assert state["diagnosis_status"] == "diagnosed"
+    assert state["evidence_ids"] == ["log-1", "deploy-1"]
+    assert state["cited_evidence_ids"] == ["log-1"]
+    assert state["evidence_checks"] == ["excerpt_match"]

@@ -117,13 +117,26 @@ def gemini(monkeypatch, tmp_path):
     get_incident_graph.cache_clear()
 
 
-def model_responses(*, extraction=None, severity="P2"):
+def model_responses(
+    *, extraction=None, severity="P2", incident_id=1, excerpt="Synthetic timeout"
+):
     outputs = [
         json.dumps(
             {"investigation_objective": "alert_sufficient", "requested_tools": []}
             | (extraction or {"service_name": "checkout", "error_type": "Timeout"})
         ),
-        '{"root_cause_hypothesis":"Pool saturation","root_cause_confidence":0.9}',
+        json.dumps(
+            {
+                "diagnosis_status": "diagnosed",
+                "cause_code": "dependency_timeout",
+                "unresolved_contradiction": False,
+                "citations": [
+                    {"evidence_id": f"alert-{incident_id}", "excerpt": excerpt}
+                ],
+                "root_cause_hypothesis": "A dependency timed out.",
+                "root_cause_confidence": 0.9,
+            }
+        ),
         json.dumps(
             {
                 "severity_level": severity,
@@ -159,6 +172,7 @@ async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
         *model_responses(
             extraction=common | {"endpoint": "/orders/456", "occurrence_count": 100},
             severity="P1",
+            incident_id=later,
         ),
     ]
     worker = IncidentWorker(repository, invoker=build(clock))
@@ -210,6 +224,48 @@ async def test_worker_saves_rejected_unbound_plan_with_findings(queue, gemini):
         output["requested_tools"] == output["rejected_tools"] == ["get_service_metrics"]
     )
     assert output["executed_tools"] == output["evidence_ids"] == []
+
+
+@pytest.mark.parametrize("forged", [False, True])
+async def test_finding_preserves_evidence_checks_after_finalization(
+    queue, gemini, forged
+):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    send, build = gemini
+    send.side_effect = model_responses(
+        incident_id=incident_id, excerpt="invented" if forged else "Synthetic timeout"
+    )
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    assert read_job(engine, incident_id).status == "completed"
+    with engine.connect() as connection:
+        saved = dict(
+            connection.execute(
+                text(
+                    "SELECT agent_name, output FROM agent_findings WHERE raw_incident_id=:id"
+                ),
+                {"id": incident_id},
+            ).all()
+        )
+    finding = saved["root_cause"]
+    if forged:
+        assert send.await_count == 3
+        assert finding["diagnosis_status"] == "insufficient_evidence"
+        assert finding["evidence_checks"] == ["excerpt_mismatch"]
+        assert finding["cause_code"] is None and finding["next_check"]
+        assert finding["citations"] == [] and "invented" not in str(saved)
+        assert saved["remediation"] == {
+            "suggested_fix": None,
+            "github_issue_body": None,
+        }
+        assert saved["severity"]["severity_level"] == "P2"
+    else:
+        assert send.await_count == 4
+        assert finding["diagnosis_status"] == "diagnosed"
+        assert finding["evidence_checks"] == ["excerpt_match"]
+        assert finding["cited_evidence_ids"] == [f"alert-{incident_id}"]
+        assert finding["citations"][0]["excerpt"] == "Synthetic timeout"
+        assert finding["cause_code"] == "dependency_timeout"
 
 
 async def test_skip_locked_and_prefer_oldest_eligible_job(queue):

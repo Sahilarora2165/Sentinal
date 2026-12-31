@@ -72,7 +72,7 @@ uv run --frozen python -m evaluation.runner --live --confirm-free-tier \
   --run-id development-live-smoke --limit 1 --budget 5
 ```
 
-The live adapter invokes the current four-stage analysis graph with fresh incident state and a read-only database session per case. It captures the baseline's free-text hypothesis and usage, keeps tracing disabled, and has no publishing tool. Both execution modes are restricted to the development split in this task.
+The live adapter invokes the analysis graph with fresh incident state and a read-only database session per case. The frozen baseline captures a free-text hypothesis. The Task 23 adapter preserves the verified diagnosis status and cause code, maps alert citations to the case ID and records the next check on abstention. It captures usage, keeps tracing disabled and has no publishing tool. The adapter does not supply tool fixtures yet. Both execution modes are restricted to the development split in this task.
 
 ## Free-tier execution
 

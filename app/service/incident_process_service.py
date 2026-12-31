@@ -161,7 +161,13 @@ def _build_findings(incident_id: int, final_state: Dict[str, Any]):
         (
             "root_cause",
             [
+                "diagnosis_status",
+                "cause_code",
                 "root_cause_hypothesis",
+                "citations",
+                "cited_evidence_ids",
+                "evidence_checks",
+                "next_check",
                 "historical_postmortems",
                 "investigation_objective",
                 "investigation_route",
@@ -179,6 +185,12 @@ def _build_findings(incident_id: int, final_state: Dict[str, Any]):
         ),
         ("remediation", ["suggested_fix", "github_issue_body"], "fix_confidence"),
     ]
+    final_state = {
+        **final_state,
+        "citations": [
+            c.model_dump(mode="json") for c in final_state.get("citations", [])
+        ],
+    }
     return [
         AgentFinding(
             raw_incident_id=incident_id,

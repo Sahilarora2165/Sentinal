@@ -10,9 +10,11 @@ from app.agentic_workflow.agents.root_cause_agent import RootCauseAgent
 from app.agentic_workflow.nodes.base_node import BaseNode
 from app.agentic_workflow.state.incident_state import IncidentState
 from app.core.exception import DatabaseException, NodeExecutionError, SentinelException
+from app.investigation.diagnosis import CurrentEvidence
 from app.repository.incident_recurrence import read_prior_recurrence
 from app.service.embedding_service import get_embedding_service
 from app.utils.fingerprint import compute_recurrence_fingerprint
+from mcp_servers.investigation.server import InvestigationInput
 
 
 class RootCauseNode(BaseNode):
@@ -36,7 +38,16 @@ class RootCauseNode(BaseNode):
                 else get_embedding_service()
             )
             agent = RootCauseAgent(db=db, embedding_service=embedding_service)
+            context = configurable.get("investigation")
+            evidence = CurrentEvidence.collect(
+                state["raw_incident_id"],
+                state["raw_payload"],
+                state["tool_results"],
+                context.scope if isinstance(context, InvestigationInput) else None,
+            )
             result = await agent.analyze_root_cause(
+                evidence=evidence,
+                objective=state["investigation_objective"],
                 service_name=state.get("service_name"),
                 error_type=state.get("error_type"),
                 stack_trace=state.get("stack_trace"),
@@ -45,6 +56,11 @@ class RootCauseNode(BaseNode):
                 recurrence_count=recurrence_count,
             )
 
+            if result["diagnosis_status"] == "insufficient_evidence":
+                # The graph exits after severity. Clear any previous recommendations.
+                result.update(
+                    suggested_fix=None, fix_confidence=None, github_issue_body=None
+                )
             return {
                 **result,
                 "recurrence_count": recurrence_count,

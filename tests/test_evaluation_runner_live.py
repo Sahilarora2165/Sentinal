@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
 from time import time
@@ -26,7 +27,23 @@ ROOT = Path(__file__).resolve().parents[1]
 def graph(monkeypatch):
     outputs = [
         '{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name":"evaluation-service","error_type":"ExampleError"}',
-        '{"root_cause_hypothesis":"Example hypothesis","root_cause_confidence":0.9}',
+        json.dumps(
+            {
+                "diagnosis_status": "diagnosed",
+                "cause_code": "dependency_timeout",
+                "unresolved_contradiction": False,
+                "citations": [
+                    {
+                        "evidence_id": "alert-1",
+                        "excerpt": load_development(ROOT, limit=1)
+                        .alerts[0]
+                        .sanitized_log.split()[0],
+                    }
+                ],
+                "root_cause_hypothesis": "Example hypothesis",
+                "root_cause_confidence": 0.9,
+            }
+        ),
         '{"severity_level":"P2","severity_reasoning":"Example impact","severity_confidence":0.9}',
         '{"suggested_fix":"Check local evidence","fix_confidence":0.9,"github_issue_body":"Draft only"}',
     ]
@@ -118,6 +135,8 @@ async def test_live_adapter_replays_confirmed_stage_after_quota_pause(
         (directory / "cases" / f"{manifest.case_ids[0]}.json").read_bytes()
     )
     assert run.prediction.status == "diagnosed"
+    assert run.prediction.cause_code == "dependency_timeout"
+    assert run.prediction.evidence_ids == (dataset.alerts[0].case_id,)
     assert run.prediction.tool_actions is None
     assert run.attempts[0] == pause.attempts[0]
     assert [item.stage for item in run.attempts] == [
@@ -156,4 +175,37 @@ async def test_live_budget_stops_before_next_case(tmp_path, graph):
     assert result.budget_exhausted and result.complete == 1 and result.total == 2
     assert seen == [manifest.case_ids[0]]
     assert send.await_count == 4
+    github.assert_not_awaited()
+
+
+async def test_live_adapter_preserves_abstention_and_next_check(tmp_path, graph):
+    send, github = graph
+    responses = list(send.side_effect)
+    text = json.dumps(
+        {"diagnosis_status": "insufficient_evidence", "unresolved_contradiction": False}
+    )
+    responses[1] = GenerateContentResponse.model_validate(
+        {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+    )
+    send.side_effect = responses
+    dataset = load_development(ROOT, limit=1)
+    manifest = build_manifest(
+        ROOT, dataset, run_id="abstain", model="gemini-fake", budget=4
+    )
+    quota = GeminiQuota(tmp_path / "quota.sqlite3", QuotaLimits(30, 60_000, 100))
+
+    async def infer(alert, journal):
+        return await analyze(alert, journal, empty_history(), quota)
+
+    output = tmp_path / "runs"
+    assert (await run_cases(dataset, manifest, infer, output)).complete == 1
+    run = RunRecord.model_validate_json(
+        (
+            output / manifest.run_id / "cases" / f"{manifest.case_ids[0]}.json"
+        ).read_bytes()
+    )
+    assert run.prediction.status == "insufficient_evidence"
+    assert run.prediction.hypothesis is run.prediction.cause_code is None
+    assert run.prediction.recommendation and "logs" in run.prediction.recommendation
+    assert send.await_count == 3
     github.assert_not_awaited()

@@ -69,11 +69,12 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
         (Constants.LOG_ANALYZER_PROMPT, "v2", ["synthetic raw_payload"]),
         (
             Constants.ROOT_CAUSE_PROMPT,
-            "v2",
+            "v3",
             [
                 "Recurrence count: 3",
                 "HISTORICAL POSTMORTEMS (ANALOGIES)",
                 "synthetic retrieved_context",
+                "synthetic current_evidence",
             ],
         ),
         (

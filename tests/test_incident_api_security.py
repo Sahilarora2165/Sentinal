@@ -20,6 +20,7 @@ from app.core.redaction import redact_text
 from app.core.settings import settings
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
+from app.mapper.incident_response_mapper import IncidentResponseMapper
 from app.models.postmortem import Postmortem
 from app.service.incident_process_service import IncidentProcessService
 from app.service.incident_service import IncidentService
@@ -304,8 +305,9 @@ async def test_canaries_stay_out_of_responses_and_application_logs(
         assert canary not in visible
 
 
+@pytest.mark.parametrize("history_only", [False, True])
 async def test_canaries_stay_out_of_storage_and_gemini_requests(
-    api, monkeypatch, tmp_path, caplog
+    api, monkeypatch, tmp_path, caplog, history_only
 ):
     client, repo, process_repo = api
     response = await client.post(
@@ -355,7 +357,21 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
             "service_name": "checkout",
             "error_type": "Timeout",
         },
-        {"root_cause_hypothesis": "Synthetic cause", "root_cause_confidence": 0.9},
+        {
+            "diagnosis_status": "diagnosed",
+            "cause_code": "dependency_timeout",
+            "unresolved_contradiction": False,
+            "citations": [
+                {"evidence_id": "postmortem-42", "excerpt": "Past evidence"}
+                if history_only
+                else {
+                    "evidence_id": f"alert-{stored.id}",
+                    "excerpt": "checkout timeout",
+                }
+            ],
+            "root_cause_hypothesis": "Synthetic cause",
+            "root_cause_confidence": 0.9,
+        },
         {
             "severity_level": "P1",
             "severity_reasoning": "Synthetic outage",
@@ -394,7 +410,23 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     assert (
         findings[0].output["historical_postmortems"] == result["historical_postmortems"]
     )
-    assert send.await_count == 4
+    mapped = IncidentResponseMapper.to_response(parsed, result)
+    assert mapped.evidence_checks == findings[0].output["evidence_checks"]
+    if history_only:
+        assert send.await_count == 3
+        assert mapped.diagnosis_status == "insufficient_evidence"
+        assert mapped.evidence_checks == ["unknown_id"]
+        assert mapped.next_check and mapped.cause_code is None
+        assert (
+            mapped.suggested_fix
+            is mapped.github_issue_body
+            is mapped.fix_confidence
+            is None
+        )
+        assert "Synthetic cause" not in str(result)
+    else:
+        assert mapped.diagnosis_status == "diagnosed"
+        assert send.await_count == 4
     prompts = [call.kwargs["contents"] for call in send.await_args_list]
     assert "Synthetic checkout timeout" in prompts[0]
     assert "Past evidence:" in prompts[1]

@@ -223,7 +223,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 23 — Verify evidence and allow abstention
 
-- [ ] **Task 23.** Change `RootCauseSchema`, agent, mapper and state to return `diagnosed` or `insufficient_evidence`, one cause code when supported, a hypothesis, evidence IDs and matching short excerpts or typed numeric observations. Generate an actionable next check when evidence is insufficient.
+- [x] **Task 23.** Change `RootCauseSchema`, agent, mapper and state to return `diagnosed` or `insufficient_evidence`, one cause code when supported, a hypothesis, evidence IDs and matching short excerpts or typed numeric observations. Generate an actionable next check when evidence is insufficient.
 - **Decision.** [Schema validation][schema] checks shape. Application checks must resolve each cited observation to the same incident, verify text or numeric equality and require current evidence. Confidence and retrieval distance alone cannot verify meaning. Measure semantic support independently through [the review rubric](docs/EVALUATION.md).
 - **Acceptance.** Valid current evidence passes. Missing IDs, forged excerpts, inverted numeric values, past incidents alone and unresolved contradictions trigger abstention or the single allowed follow-up. An abstention has no definitive fix. Persist checks and expose them via the mapper. A valid quote with a wrong conclusion is still scored as unsupported.
 

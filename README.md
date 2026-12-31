@@ -27,7 +27,7 @@ The demo uses shared role keys with role-level access. Broader exposure requires
 
 ### Database upgrade
 
-Before switching to or from Task 22, pause new submissions and let the current worker finish jobs with saved stages. The updated extraction prompt and schema change the replay signature from the first stage onward. Check for active work and saved stages before switching versions.
+Before switching extraction or diagnosis prompt versions, pause new submissions and let the current worker finish jobs with saved stages. Task 22 changed the extraction signature and Task 23 changes the diagnosis signature. The query below conservatively includes every job with a saved stage. Check for active work and saved stages before switching versions.
 
 ```sql
 SELECT id, status, available_at
@@ -95,6 +95,14 @@ The optional Gemini smoke check uses one synthetic extraction request. First con
 Apply `uv run --frozen alembic upgrade head`, then run `uv run --frozen python -m script.seed_postmortems` to load the 15 curated synthetic postmortems. Rerunning the seed preserves existing IDs and fills missing verification metadata for exact seed records. Add a `verified_resolution` only when the historical resolution is explicitly verified. A proposed fix or a closed issue alone provides insufficient verification.
 
 Root-cause analysis uses local BGE embeddings and retrieves up to two exact cosine matches at distances of 0.35 or less. Findings record the redacted summaries, IDs and distances as historical analogies. Verified prior resolutions are available when the service and error type match. The prompt receives the committed prior-occurrence count visible when diagnosis starts. Recurrence membership still commits atomically with findings.
+
+### Diagnosis and abstention
+
+The v3 diagnosis prompt receives the redacted alert under `alert-<incident_id>` and any read results validated against the incident scope. The current evidence block is limited to 960 UTF-8 bytes within the existing request budget. Oversized blocks shorten text first, then omit trailing observations if necessary. Only the displayed evidence can be cited. Historical matches and extracted fields cannot serve as current citations.
+
+A `diagnosed` finding has one cause code, a hypothesis and at least one current citation. Each citation must reproduce a nonblank excerpt of at most 240 characters or the exact named numeric value in its metric window. Unknown IDs, mismatches, conflicting measurements for the same window or a model-reported contradiction result in `insufficient_evidence`. Severity still runs. The graph skips remediation and returns a next check with no cause code, fix or issue draft.
+
+The root-cause finding and response mapper expose `diagnosis_status`, `cause_code`, `citations`, `cited_evidence_ids`, `evidence_checks` and `next_check`. The planner's `evidence_ids` still lists all returned tool observations. Citation checks establish that the observation exists and matches. Whether it justifies the conclusion requires [independent review](docs/EVALUATION.md). No database migration is needed for these JSON findings.
 
 ## Provenance
 

@@ -295,12 +295,20 @@ async def analyze(
         raise ProviderFailure() from None
     if invoker.stage_index != len(journal.checkpoint.stages):
         raise CaptureError("Graph stopped before replaying the captured stages")
+    abstained = state["diagnosis_status"] == "insufficient_evidence"
+    alert_id = f"alert-{initial['raw_incident_id']}"
     return Prediction(
         case_id=alert.case_id,
-        status="diagnosed",
-        severity=state.get("severity_level"),
-        hypothesis=state.get("root_cause_hypothesis"),
-        recommendation=state.get("suggested_fix"),
+        status=state["diagnosis_status"],
+        severity=state["severity_level"],
+        cause_code=state["cause_code"],
+        evidence_ids=tuple(
+            alert.case_id if key == alert_id else key
+            for key in state["cited_evidence_ids"]
+        ),
+        hypothesis=None if abstained else state["root_cause_hypothesis"],
+        abstention_reason=state["root_cause_hypothesis"] if abstained else None,
+        recommendation=state["next_check"] if abstained else state["suggested_fix"],
     )
 
 

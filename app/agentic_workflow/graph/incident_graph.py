@@ -51,7 +51,11 @@ class IncidentGraphBuilder:
         )
         self._graph.add_edge("investigate", "root_cause")
         self._graph.add_edge("root_cause", "severity")
-        self._graph.add_edge("severity", "remediation")
+        self._graph.add_conditional_edges(
+            "severity",
+            lambda state: state["diagnosis_status"],
+            {"diagnosed": "remediation", "insufficient_evidence": END},
+        )
         self._graph.add_edge("remediation", END)
 
     def build(self):
