@@ -41,6 +41,12 @@ The worker commits each model attempt reservation before sending the request, in
 
 Let in-flight work finish and stop the worker before downgrading past revision `c21a69b7f408`. That downgrade removes the saved stage checkpoints, provider retry flag and deferral counter.
 
+### Incident recurrence
+
+Upgrade to Alembic revision `fe34ad840c19` before running the updated API and worker. On completion, each delivery saves its canonical raw incident ID and number of prior members in the same transaction as its findings. Grouping uses the recorded receipt times and a rolling 30-minute window. The first delivery committed to a group becomes its canonical incident. An older delivery outside the active window gets its own canonical ID and leaves that window in place.
+
+Grouping requires a known service, environment and error plus a distinguishing route or application frame. Route templates and numeric or UUID IDs can match while literal segments and version markers remain significant. An incident with insufficient grouping fields gets its own canonical ID. Each delivery receives its own severity assessment. Older parsed rows retain their results and have empty recurrence fields. Downgrading to `c21a69b7f408` removes the recurrence data and preserves the incident and finding records.
+
 ## Investigation contracts
 
 A tool request names one of three read-only tools and may lower its result limit. The application binds the fixture ID, service, environment and incident time from trusted incident context. Result validation checks that each observation matches that scope and falls within the tool's fixed window.

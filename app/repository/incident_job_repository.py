@@ -12,6 +12,7 @@ from app.llm.invocation import MAX_JOB_ATTEMPTS, GeminiStageCheckpoint
 from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
+from app.repository.incident_recurrence import assign_recurrence
 
 LEASE_DURATION = timedelta(seconds=120)
 MAX_CLAIMS = 2
@@ -142,7 +143,7 @@ class IncidentJobRepository:
         self, claim: IncidentClaim, parsed: ParsedIncident, findings: list[AgentFinding]
     ) -> bool:
         async with self.sessions.begin() as db:
-            updated = await db.scalar(
+            received_at = await db.scalar(
                 self._owned(claim)
                 .values(
                     status="completed",
@@ -151,10 +152,12 @@ class IncidentJobRepository:
                     available_at=None,
                     stage_checkpoints=[],
                 )
-                .returning(RawIncident.id)
+                .execution_options(synchronize_session=False)
+                .returning(RawIncident.received_at)
             )
-            if updated is None:
+            if received_at is None:
                 return False
+            await assign_recurrence(db, parsed, received_at)
             db.add(parsed)
             db.add_all(findings)
             return True

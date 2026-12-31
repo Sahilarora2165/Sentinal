@@ -91,6 +91,9 @@ class LogAnalysisSchema(BaseModel):
     service_name: Optional[str] = Field(
         default=None, description="Name of the affected service"
     )
+    environment: Optional[str] = Field(
+        default=None, description="Explicitly reported deployment environment"
+    )
     error_type: Optional[str] = Field(
         default=None, description="Type of error, e.g. NullPointerException"
     )

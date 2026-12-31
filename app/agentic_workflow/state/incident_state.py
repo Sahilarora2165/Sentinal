@@ -5,6 +5,7 @@ class IncidentState(TypedDict):
     raw_incident_id: int
     raw_payload: str
     service_name: Optional[str]
+    environment: Optional[str]
     error_type: Optional[str]
     stack_trace: Optional[str]
     endpoint: Optional[str]

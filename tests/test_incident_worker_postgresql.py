@@ -1,6 +1,7 @@
 """Worker acceptance checks on PostgreSQL. All model responses are synthetic."""
 
 import asyncio
+import json
 import os
 import sys
 from datetime import UTC, datetime, timedelta
@@ -116,11 +117,17 @@ def gemini(monkeypatch, tmp_path):
     get_incident_graph.cache_clear()
 
 
-def model_responses():
+def model_responses(*, extraction=None, severity="P2"):
     outputs = [
-        '{"service_name":"checkout","error_type":"Timeout"}',
+        json.dumps(extraction or {"service_name": "checkout", "error_type": "Timeout"}),
         '{"root_cause_hypothesis":"Pool saturation","root_cause_confidence":0.9}',
-        '{"severity_level":"P2","severity_reasoning":"Synthetic impact","severity_confidence":0.9}',
+        json.dumps(
+            {
+                "severity_level": severity,
+                "severity_reasoning": "Synthetic impact",
+                "severity_confidence": 0.9,
+            }
+        ),
         '{"suggested_fix":"Inspect connection pool","fix_confidence":0.9,"github_issue_body":"Synthetic draft"}',
     ]
     return [
@@ -129,6 +136,47 @@ def model_responses():
         )
         for output in outputs
     ]
+
+
+async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
+    engine, repository, clock = queue
+    first = enqueue(engine)
+    later = enqueue(engine)
+    send, build = gemini
+    common = {
+        "service_name": "checkout",
+        "environment": "prod",
+        "error_type": "Timeout",
+    }
+    send.side_effect = [
+        *model_responses(
+            extraction=common | {"endpoint": "/orders/123", "occurrence_count": 1},
+            severity="P4",
+        ),
+        *model_responses(
+            extraction=common | {"endpoint": "/orders/456", "occurrence_count": 100},
+            severity="P1",
+        ),
+    ]
+    worker = IncidentWorker(repository, invoker=build(clock))
+    assert await worker.run_once()
+    assert await worker.run_once()
+    assert send.await_count == 8
+    assert "Occurrence count: 1\n" in send.await_args_list[2].kwargs["contents"]
+    assert "Occurrence count: 100\n" in send.await_args_list[6].kwargs["contents"]
+
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("""
+                SELECT parsed.raw_incident_id, parsed.canonical_incident_id,
+                       parsed.recurrence_count, finding.output->>'severity_level'
+                FROM parsed_incidents AS parsed
+                JOIN agent_findings AS finding USING (raw_incident_id)
+                WHERE finding.agent_name = 'severity'
+                ORDER BY parsed.raw_incident_id
+            """)
+        ).all()
+    assert rows == [(first, first, 0, "P4"), (later, first, 1, "P1")]
 
 
 async def test_skip_locked_and_prefer_oldest_eligible_job(queue):

@@ -81,6 +81,7 @@ def analysis(monkeypatch):
 @pytest.fixture
 def processing():
     db = Mock(spec=AsyncSession)
+    db.scalar.side_effect = [datetime.now(UTC), None]
     service = IncidentProcessService(IncidentProcessRepository(db), db)
     raw = RawIncident(id=1, raw_payload="Synthetic checkout timeout", status="pending")
     return db, service, raw

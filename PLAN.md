@@ -205,7 +205,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 20 — Group recurring incidents
 
-- [ ] **Task 20.** Update `app/utils/fingerprint.py` and the processing repository. Normalize service, environment, error, route parameters and top application frame. Preserve meaningful versions and literal route segments. Do not group without service, error and a distinguishing route or frame. Group distinct deliveries within a rolling 30-minute window, retaining one canonical incident and a prior-occurrence count.
+- [x] **Task 20.** Update `app/utils/fingerprint.py` and the processing repository. Normalize service, environment, error, route parameters and top application frame. Preserve meaningful versions and literal route segments. Do not group without service, error and a distinguishing route or frame. Group distinct deliveries within a rolling 30-minute window, retaining one canonical incident and a prior-occurrence count.
 - **Decision.** A normalized exact fingerprint plus a serialized database update is cheap and explainable. Raw equality misses changing request IDs. Semantic clustering can merge unrelated outages. Use a unique grouping row per fingerprint with a locked last-seen update and durable membership per delivery. See [atomic upsert][keys].
 - **Acceptance.** Two concurrent equivalent incidents share a canonical ID. Counts progress from zero to one prior occurrence. Reprocessing the same delivery does not increment them. Changed environment, different frame, unknown fields and an expired window do not merge. A later high-impact occurrence still receives fresh severity analysis.
 

@@ -1,4 +1,5 @@
 from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.exc import NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.interface.incident_process_interface import IIncidentProcessInterface
@@ -6,6 +7,7 @@ from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
 from app.repository.incident_job_repository import MAX_CLAIMS, RECOVERABLE_FAILURES
+from app.repository.incident_recurrence import assign_recurrence
 
 
 class IncidentProcessRepository(IIncidentProcessInterface):
@@ -78,6 +80,20 @@ class IncidentProcessRepository(IIncidentProcessInterface):
         parsed: ParsedIncident,
         findings: list[AgentFinding],
     ) -> ParsedIncident:
+        received_at = await self.db.scalar(
+            select(RawIncident.received_at)
+            .where(RawIncident.id == raw.id)
+            .with_for_update(key_share=True)
+        )
+        if received_at is None:
+            raise NoResultFound("Raw incident not found")
+        existing = await self.db.scalar(
+            select(ParsedIncident).where(ParsedIncident.raw_incident_id == raw.id)
+        )
+        if existing is not None:
+            await self.db.commit()
+            return existing
+        await assign_recurrence(self.db, parsed, received_at)
         self.db.add(parsed)
         for f in findings:
             self.db.add(f)

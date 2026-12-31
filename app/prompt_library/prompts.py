@@ -5,7 +5,9 @@ from app.core.constant import Constants
 LOG_ANALYZER_PROMPT = (
     "You are a log analysis agent for a production incident response system. "
     "Extract structured information from raw incident logs precisely. "
-    "If a field is not present in the log, return null for it. Do not guess.\n\n"
+    "If a field is not present in the log, return null for it. Do not guess. "
+    "Extract the deployment environment only when it is explicitly reported. "
+    "Use an explicitly reported route template when one is available.\n\n"
     "IMPORTANT: service_name should be the logical service name only (e.g. 'inventory-svc', "
     "'PaymentService'), NOT the pod/instance identifier. If you see something like "
     "'inventory-svc-pod-4c8a1', extract only 'inventory-svc' — strip any '-pod-xxxxx' or "

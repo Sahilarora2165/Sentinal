@@ -131,6 +131,7 @@ def _build_parsed_incident(incident_id: int, final_state: Dict[str, Any]):
     parsed = ParsedIncident(
         raw_incident_id=incident_id,
         service_name=final_state.get("service_name"),
+        environment=final_state.get("environment"),
         error_type=final_state.get("error_type"),
         stack_trace=final_state.get("stack_trace"),
         endpoint=final_state.get("endpoint"),

@@ -5,7 +5,13 @@ on:
     branches: [main, dev]
   pull_request:
     # Run checks on phase PRs stacked on their predecessor.
-    branches: [main, dev, phase-1/safe-baseline, phase-2/evaluation, phase-3/backend]
+    branches:
+      - main
+      - dev
+      - phase-1/safe-baseline
+      - phase-2/evaluation
+      - phase-3/backend
+      - phase-4/investigation-tools
 
 jobs:
   lint-and-check:
