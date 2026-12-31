@@ -41,6 +41,22 @@ The worker commits each model attempt reservation before sending the request, in
 
 Let in-flight work finish and stop the worker before downgrading past revision `c21a69b7f408`. That downgrade removes the saved stage checkpoints, provider retry flag and deferral counter.
 
+## Investigation contracts
+
+A tool request names one of three read-only tools and may lower its result limit. The application binds the fixture ID, service, environment and incident time from trusted incident context. Result validation checks that each observation matches that scope and falls within the tool's fixed window.
+
+| Tool | Lookback | Maximum observations |
+| --- | --- | --- |
+| `search_logs` | 15 minutes | 5 |
+| `get_service_metrics` | 15 minutes, split into 10-minute baseline and 5-minute recent windows | 2 |
+| `list_deployments` | 60 minutes | 3 |
+
+Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployment evidence keeps its fixture record ID. Metric evidence is identified by its bound scope and window.
+
+The read-only `search_logs` handler searches the bound synthetic fixture. It ranks normalized error matches first, then matching stack frames, newest timestamps, and ascending evidence IDs. Recent in-scope logs can supply context when neither hint matches. Repeated redacted lines from the same source keep one representative, while identical lines from separate sources remain distinct. Excerpts are redacted before clipping to 240 characters. Log text stays data in the structured response.
+
+Use `investigation_session(scope, fixture)` from `app.mcp_client.investigation_mcp_client` as an async context manager. It starts one local FastMCP subprocess and binds the application's synthetic `CaseTelemetry` to the investigation. Call `await client.call({"tool": "search_logs", "limit": 3})` inside the context. The client validates each result and returns `unavailable` for protocol errors, malformed output or a two-second tool timeout. Exiting the context closes the session and reaps the child. The child environment uses the MCP SDK's OS allowlist and a fixed project import path. Its temporary working directory isolates the session from the project's `.env`. GitHub tools run in a separate subprocess. Worker integration is scheduled for Task 25.
+
 ## Model and prompts
 
 Both analysis roles use `GEMINI_MODEL`, which defaults to `gemini-3.1-flash-lite`. Use `GEMINI_MODEL` for overrides previously set with `GEMINI_REASONING_MODEL`. Set `GOOGLE_API_KEY` and positive values for `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, and `GEMINI_REQUESTS_PER_DAY` below the verified project's limits. The four versioned prompts are stored in [the prompt library](app/prompt_library/prompts.py) and rendered locally.

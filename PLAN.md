@@ -173,31 +173,31 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 15 — Validate investigation tool responses
 
-- [ ] **Task 15.** Define Pydantic contracts in a shared module for `search_logs`, `get_service_metrics` and `list_deployments`. Bind the fixture, service, environment and incident timestamp server-side. Return tool name, status, stable evidence ID, timestamp, value or excerpt, source and truncation flag. Accept only a fixed lookback and bounded result limit.
+- [x] **Task 15.** Define Pydantic contracts in a shared module for `search_logs`, `get_service_metrics` and `list_deployments`. Bind the fixture, service, environment and incident timestamp server-side. Return tool name, status, stable evidence ID, timestamp, value or excerpt, source and truncation flag. Accept only a fixed lookback and bounded result limit.
 - **Decision.** [MCP output schemas][tools] make clients testable. Free-form text loses provenance. Arbitrary paths, database queries and URLs give an untrusted planner unnecessary authority. Distinguish `ok`, `empty`, `unavailable` and `invalid`.
 - **Acceptance.** Reject extra fields, unsupported tools, arbitrary paths, future events, mismatched service and malformed timestamps. Replayed observations keep identical IDs. The model cannot override fixture boundaries. Empty and failed results remain distinguishable.
 
 ### 16 — Search relevant logs
 
-- [ ] **Task 16.** Implement the first read-only handler under `mcp_servers/investigation/`. Filter synthetic records to the incident service and environment in the preceding 15 minutes, ending at incident time. Rank by normalized error and matching stack frame, then recency and stable ID. Return up to five redacted excerpts of at most 240 characters.
+- [x] **Task 16.** Implement the first read-only handler under `mcp_servers/investigation/`. Filter synthetic records to the incident service and environment in the preceding 15 minutes, ending at incident time. Rank by normalized error and matching stack frame, then recency and stable ID. Return up to five redacted excerpts of at most 240 characters.
 - **Decision.** In-memory filtering over tiny fixtures is deterministic and debuggable. A search cluster, embeddings or a second prompt increase cost for exact error tokens. Treat text as untrusted [data][injection].
 - **Acceptance.** Fixed tests cover tied rankings, repeated lines, wrong service, time boundaries, no hits, credential redaction and embedded instructions. Repeated calls are identical and make no network or model requests.
 
 ### 17 — Query service impact
 
-- [ ] **Task 17.** Implement `get_service_metrics` over local timestamped request, error and latency samples. Compare the last five minutes with the preceding ten. Return request totals, error fractions, p95 from raw durations and observed sample counts for both windows.
+- [x] **Task 17.** Implement `get_service_metrics` over local timestamped request, error and latency samples. Compare the last five minutes with the preceding ten. Return request totals, error fractions, p95 from raw durations and observed sample counts for both windows.
 - **Decision.** Count-weighted rates and raw-sample percentiles preserve traffic differences. Averaging precomputed percentiles is misleading. A local fixture adapter avoids running a monitoring cluster. Follow the [same percentile convention](docs/EVALUATION.md) used by the report.
 - **Acceptance.** Hand-check a traffic spike, unequal request volumes, a zero denominator, missing samples and a late sample. Zero traffic yields unknown error rate. No future data are included. Every reported window has an evidence ID and units.
 
 ### 18 — Find recent deployments
 
-- [ ] **Task 18.** Implement `list_deployments` over the preceding 60 minutes, returning at most three matching events with version, state, time and sanitized change summary. Tie-break on immutable event ID.
+- [x] **Task 18.** Implement `list_deployments` over the preceding 60 minutes, returning at most three matching events with version, state, time and sanitized change summary. Tie-break on immutable event ID.
 - **Decision.** Deployment history provides a time correlation at no API cost. A live GitHub integration would require more credentials and nondeterministic fixtures. A recent release alone cannot establish a cause. See [tool result validation][tools].
 - **Acceptance.** Include a failed rollout, a rollback, an unrelated service, a future deployment and no deployment. Check ordering, inclusive time bounds, redaction and empty output. No handler emits a diagnosis or expected case label.
 
 ### 19 — Connect the local MCP server
 
-- [ ] **Task 19.** Register exactly the three handlers with FastMCP. Use one stdio session per investigation in `app/mcp_client/`, explicit environment allowlisting, structured result validation and a two-second per-tool deadline. Keep protocol output on stdout and diagnostics on stderr.
+- [x] **Task 19.** Register exactly the three handlers with FastMCP. Use one stdio session per investigation in `app/mcp_client/`, explicit environment allowlisting, structured result validation and a two-second per-tool deadline. Keep protocol output on stdout and diagnostics on stderr.
 - **Decision.** [Stdio][stdio] matches the existing project and needs no listening port. Per-call processes add launch time. A long-lived server complicates case isolation. Keep the GitHub tool in a separate process and exclude all credentials from the read server.
 - **Acceptance.** Start a real subprocess, discover exactly three read tools and call each end to end. Force a malformed result, MCP error, timeout and early exit. Return a typed unavailable status and clean up the child process. No GitHub operation is discoverable and no API key is inherited.
 
