@@ -27,7 +27,7 @@ The demo uses shared role keys with role-level access. Broader exposure requires
 
 ### Database upgrade
 
-Before upgrading or rolling back prompt versions, pause new submissions and let the current worker finish jobs with saved stages. Tasks 22–24 change the extraction, diagnosis and severity signatures. The query below conservatively includes every job with a saved stage. Check for active work and saved stages before switching versions.
+Before upgrading or rolling back prompt versions, pause new submissions and let the current worker finish jobs with saved stages. Tasks 22–24 change the extraction, diagnosis and severity signatures. Task 25 adds an optional planner stage and saved reads to the existing JSON checkpoints, with no database migration. Drain those jobs before changing worker versions in either direction. The query below conservatively includes every job with a saved stage. Check for active work and saved stages before switching versions.
 
 ```sql
 SELECT id, status, available_at
@@ -72,15 +72,31 @@ Results distinguish `ok`, `empty`, `unavailable` and `invalid`. Log and deployme
 
 The read-only `search_logs` handler searches the bound synthetic fixture. It ranks normalized error matches first, then matching stack frames, newest timestamps, and ascending evidence IDs. Recent in-scope logs can supply context when neither hint matches. Repeated redacted lines from the same source keep one representative, while identical lines from separate sources remain distinct. Excerpts are redacted before clipping to 240 characters. Log text stays data in the structured response.
 
-Use `investigation_session(scope, fixture)` from `app.mcp_client.investigation_mcp_client` as an async context manager. It starts one local FastMCP subprocess and binds the application's synthetic `CaseTelemetry` to the investigation. Call `await client.call({"tool": "search_logs", "limit": 3})` inside the context. The client validates each result and returns `unavailable` for protocol errors, malformed output or a two-second tool timeout. Exiting the context closes the session and reaps the child. The child environment uses the MCP SDK's OS allowlist and a fixed project import path. Its temporary working directory isolates the session from the project's `.env`. GitHub tools run in a separate subprocess. Worker integration is scheduled for Task 25.
+Use `investigation_session(scope, fixture)` from `app.mcp_client.investigation_mcp_client` as an async context manager. It starts one local FastMCP subprocess and binds the application's synthetic `CaseTelemetry` to the investigation. Call `await client.call({"tool": "search_logs", "limit": 3})` inside the context. The client validates each result and returns `unavailable` for protocol errors, malformed output or a two-second tool timeout. Exiting the context closes the session and reaps the child. The child environment uses the MCP SDK's OS allowlist and a fixed project import path. Its temporary working directory isolates the session from the project's `.env`. GitHub tools run in a separate subprocess.
 
 The first model request extracts incident fields and returns an objective code and zero to two ordered, distinct tool names. The graph skips MCP for an empty list. An extra tool, duplicate, unknown name or argument invalidates the whole response before dispatch. The attempt log records rejected names with unknown values masked.
 
-To run reads in the graph, supply a validated `InvestigationInput` from `mcp_servers.investigation.server` as `config["configurable"]["investigation"]`. Only trusted application code can bind the scope and fixture. Without that binding, including in the current worker, requested reads are rejected and analysis continues without telemetry. The graph keeps typed results in memory. Root-cause findings store the objective, route, requested, rejected and dispatched names, and evidence IDs. A dispatched read can return empty or unavailable. A session startup failure counts as zero dispatches.
+### Bind synthetic telemetry to the worker
+
+1. Optionally set `SENTINEL_INVESTIGATION_DIR` to a private, worker-readable directory outside the checkout. Keep it specific to one database. Leave it empty to analyze alerts without telemetry.
+2. After submitting a synthetic incident and before queuing it, write a file named after its database ID, for example `42.json`. Use the JSON representation of [InvestigationInput](mcp_servers/investigation/server.py) with a trusted scope and matching [CaseTelemetry](evaluation/case_contract.py). A minimal empty fixture looks like this.
+
+```json
+{
+  "scope": {"fixture_id": "example", "service": "checkout", "environment": "test", "incident_at": "2026-12-01T00:00:00Z"},
+  "fixture": {"case_id": "example", "records": []}
+}
+```
+
+3. Keep the file unchanged across restarts. The worker selects the file by database ID. Neither the submitted payload nor a model response can choose the path or change scope. Missing or invalid bindings reject reads and allow alert-only diagnosis. A changed or missing binding after saved reads stops recovery to prevent mixing evidence.
+
+Direct graph callers can pass a validated `InvestigationInput` as `config["configurable"]["investigation"]`. One stdio session serves the initial reads and any follow-up. Empty, failed or conflicting observations can trigger one additional planner request if at least three provider attempts remain. It can select one unused read or stop. The graph executes at most three distinct reads. An ordinary analysis uses three model requests, a follow-up uses four, and one transient retry is shared across the job. The optional planner preserves the last two attempts for diagnosis and triage.
+
+The worker reserves each read under the active lease before dispatch and saves its bounded result with the extraction checkpoint. Recovery revalidates saved results and treats an interrupted read as unavailable. A successful save clears the checkpoints. The root-cause finding retains the objective, route, requested, rejected and confirmed tool calls, statuses, evidence IDs, follow-up trigger and stop reason. Analysis never publishes a GitHub issue.
 
 ## Model and prompts
 
-Both analysis roles use `GEMINI_MODEL`, which defaults to `gemini-3.1-flash-lite`. Use `GEMINI_MODEL` for overrides previously set with `GEMINI_REASONING_MODEL`. Set `GOOGLE_API_KEY` and positive values for `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, and `GEMINI_REQUESTS_PER_DAY` below the verified project's limits. The three versioned prompts are stored in [the prompt library](app/prompt_library/prompts.py) and rendered locally.
+Both analysis roles use `GEMINI_MODEL`, which defaults to `gemini-3.1-flash-lite`. Use `GEMINI_MODEL` for overrides previously set with `GEMINI_REASONING_MODEL`. Set `GOOGLE_API_KEY` and positive values for `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, and `GEMINI_REQUESTS_PER_DAY` below the verified project's limits. The four versioned prompts are stored in [the prompt library](app/prompt_library/prompts.py) and rendered locally.
 
 Run `uv run --frozen python -m script.push_prompt` to list the prompt versions. Pass `--publish` to publish them with a configured LangSmith key. To opt in to an incident-level timing trace, export `LANGSMITH_TRACING=true` and configure LangSmith credentials in the process environment.
 
@@ -106,7 +122,7 @@ The root-cause finding and response mapper expose `diagnosis_status`, `cause_cod
 
 ### Impact and next steps
 
-The third Gemini request classifies observed impact and selects a read-only check. The application saves separate severity and remediation findings. No migration is required. For reliable escalation, include explicit facts in the JSON string sent as `raw_payload`, for example `{"observed_impact":"widespread_outage","service_criticality":"critical"}`.
+The final Gemini request classifies observed impact and selects a read-only check. The application saves separate severity and remediation findings. No migration is required. For reliable escalation, include explicit facts in the JSON string sent as `raw_payload`, for example `{"observed_impact":"widespread_outage","service_criticality":"critical"}`.
 
 - Supply `observed_impact` as a description or one of `widespread_outage`, `significant`, `limited`, `minor` or `unknown`. Set `service_criticality` to `critical` or `standard` when known. Text logs can include an `Impact:` line. Free-text outage detection is conservative and can miss unfamiliar wording.
 - Widespread loss of a critical service triggers P1 and immediate escalation guidance even with an unknown cause. Other widespread outages and significant disruptions are P2, limited degradation is P3 and minor impact is P4. Missing impact stays `unknown` with provisional P3 and zero severity confidence. Repetition alone cannot establish impact.

@@ -31,6 +31,9 @@ class IncidentGraphBuilder:
             "executed_tools": [],
             "tool_results": [],
             "evidence_ids": [],
+            "tool_statuses": {},
+            "follow_up_reason": None,
+            "stop_reason": "no_tools",
         }
 
     def _register_nodes(self) -> None:

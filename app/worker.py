@@ -2,6 +2,8 @@
 
 import asyncio
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -14,6 +16,7 @@ from app.core.exception import (
     RetrievalServiceError,
 )
 from app.core.logger import logger
+from app.core.settings import settings
 from app.database.database import get_engine, get_session_factory
 from app.llm.invocation import MAX_JOB_ATTEMPTS, GeminiInvoker, GeminiStageCheckpoint
 from app.repository.incident_job_repository import (
@@ -22,6 +25,22 @@ from app.repository.incident_job_repository import (
     JobLeaseLost,
 )
 from app.service.incident_process_service import analyze_incident
+from mcp_servers.investigation.server import InvestigationInput
+
+
+def _load_investigation(incident_id: int) -> InvestigationInput | None:
+    directory = settings.sentinel_investigation_dir
+    if not directory:
+        return None
+    # Only a database-generated integer selects a file in this private directory.
+    path = Path(directory) / f"{incident_id}.json"
+    try:
+        return InvestigationInput.model_validate_json(path.read_bytes())
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        logger.warning("Invalid investigation binding for incident %s", incident_id)
+        return None
 
 
 class _WorkerJournal:
@@ -43,7 +62,15 @@ class _WorkerJournal:
         self.retry_used |= retry_used
 
     async def save_stage(self, checkpoint: GeminiStageCheckpoint) -> None:
-        checkpoints = [*self.checkpoints, checkpoint]
+        await self._save([*self.checkpoints, checkpoint])
+
+    async def save_investigation(self, progress: dict[str, Any]) -> None:
+        # Attach reads to extraction without shifting the model replay cursor.
+        extraction = self.checkpoints[0].copy()
+        extraction["investigation"] = progress
+        await self._save([extraction, *self.checkpoints[1:]])
+
+    async def _save(self, checkpoints: list[GeminiStageCheckpoint]) -> None:
         try:
             await self.repository.save_checkpoints(self.claim, checkpoints)
         except SQLAlchemyError as e:
@@ -71,6 +98,9 @@ class IncidentWorker:
                 claim.incident_id,
                 claim.raw_payload,
                 self.repository.sessions,
+                investigation=await asyncio.to_thread(
+                    _load_investigation, claim.incident_id
+                ),
                 invoker=self.invoker,
                 journal=journal,
                 prior_attempts=claim.request_budget_used,

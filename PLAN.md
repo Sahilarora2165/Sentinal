@@ -235,7 +235,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 25 — Integrate the bounded graph
 
-- [ ] **Task 25.** Wire tasks 19–24 into the worker. On an empty or contradictory result allow one additional planner call for an unused read tool before final diagnosis. Stop after three distinct tool executions. Replace the old confidence-only retrieval loop. Persist compact stage outputs, call reservations and stop reasons so recovery can reuse completed work.
+- [x] **Task 25.** Wire tasks 19–24 into the worker. On an empty or contradictory result allow one additional planner call for an unused read tool before final diagnosis. Stop after three distinct tool executions. Replace the old confidence-only retrieval loop. Persist compact stage outputs, call reservations and stop reasons so recovery can reuse completed work.
 - **Decision.** A [conditional LangGraph edge][flow] supports a single adaptive follow-up. Trigger it deterministically on a missing requested observation, disagreeing measurements for the same window or a failed lookup, only when an unused tool and enough calls remain. Repeated broad searches add weak analogies. A full graph checkpoint service duplicates the job record for this short workflow. Never replay a completed external effect.
 - **Acceptance.** End-to-end graph tests cover ordinary three-call analysis, four-call follow-up, five attempts with one transient retry, failed tool fallback, explicit abstention and restart after extraction. Enforce the five-attempt and three-tool limits across restarts. No session is held open during hosted inference. No external write exists in the graph.
 

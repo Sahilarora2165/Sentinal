@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     sentinel_submitter_key: str = Field(default="", repr=False)
     sentinel_reviewer_key: str = Field(default="", repr=False)
 
+    sentinel_investigation_dir: str = ""
+
     # Google
     google_api_key: str = Field(default="", repr=False)
     gemini_model: str = Constants.GEMINI_3_1

@@ -68,6 +68,16 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
     [
         (Constants.LOG_ANALYZER_PROMPT, "v2", ["synthetic raw_payload"]),
         (
+            Constants.FOLLOW_UP_PROMPT,
+            "v1",
+            [
+                "synthetic objective",
+                "synthetic reason",
+                "synthetic statuses",
+                "synthetic unused",
+            ],
+        ),
+        (
             Constants.ROOT_CAUSE_PROMPT,
             "v3",
             [

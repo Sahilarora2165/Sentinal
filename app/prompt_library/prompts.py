@@ -89,7 +89,26 @@ severity_prompt = ChatPromptTemplate.from_messages(
     ]
 )
 
+follow_up_prompt = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            (
+                "You are a read-only incident planner. Choose one unused tool to fill the "
+                "evidence gap, or null if none will help. search_logs gives error context, "
+                "get_service_metrics measures impact, list_deployments checks changes. "
+                "Return only the tool field. Never supply arguments."
+            ),
+        ),
+        (
+            "human",
+            "Objective: {objective}\nGap: {reason}\nRead statuses: {statuses}\nUnused tools: {unused}",
+        ),
+    ]
+)
+
 PROMPT_TEMPLATES = {
+    Constants.FOLLOW_UP_PROMPT: follow_up_prompt,
     Constants.LOG_ANALYZER_PROMPT: log_analyzer_prompt,
     Constants.ROOT_CAUSE_PROMPT: root_cause_prompt,
     Constants.SEVERITY_PROMPT: severity_prompt,

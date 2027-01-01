@@ -71,7 +71,10 @@ def plan(monkeypatch, tmp_path):
     invoker = GeminiInvoker(GeminiQuota(tmp_path / "quota", QuotaLimits(5, 20000, 5)))
     graph = IncidentGraphBuilder().build()
 
-    async def run(tools, context=None, **extra):
+    expected_calls = 1
+
+    async def run(tools, context=None, *, follow_up=None, **extra):
+        nonlocal expected_calls
         output = {
             "service_name": "untrusted",
             "environment": "other",
@@ -80,9 +83,16 @@ def plan(monkeypatch, tmp_path):
             "requested_tools": tools,
             **extra,
         }
-        send.return_value = GenerateContentResponse.model_validate(
-            {"candidates": [{"content": {"parts": [{"text": json.dumps(output)}]}}]}
-        )
+        outputs = [output]
+        if follow_up is not None:
+            outputs.append(follow_up)
+            expected_calls = 2
+        send.side_effect = [
+            GenerateContentResponse.model_validate(
+                {"candidates": [{"content": {"parts": [{"text": json.dumps(reply)}]}}]}
+            )
+            for reply in outputs
+        ]
         with use_gemini_invoker(invoker), invoker.job(22):
             return await graph.ainvoke(
                 cast(
@@ -94,7 +104,7 @@ def plan(monkeypatch, tmp_path):
             )
 
     yield run
-    send.assert_awaited_once()
+    assert send.await_count == expected_calls
     github.assert_not_awaited()
 
 
@@ -180,7 +190,9 @@ async def test_missing_or_mismatched_context_denies_reads(
 
 
 async def test_empty_read_is_executed_without_inventing_evidence(plan, context):
-    state = await plan(["get_service_metrics"], context)
+    state = await plan(["get_service_metrics"], context, follow_up={"tool": None})
+    assert state["stop_reason"] == "planner_stopped"
+    assert state["follow_up_reason"] == "empty"
     assert state["executed_tools"] == ["get_service_metrics"]
     assert state["tool_results"][0].status == "empty"
     assert state["evidence_ids"] == []
@@ -194,7 +206,9 @@ async def test_mcp_start_failure_does_not_count_as_execution(
     monkeypatch.setattr(
         investigation_mcp_client, "_server_parameters", Mock(side_effect=OSError)
     )
-    state = await plan(["search_logs"], context)
+    state = await plan(["search_logs"], context, follow_up={"tool": None})
+    assert state["stop_reason"] == "planner_stopped"
+    assert state["follow_up_reason"] == "failed"
     assert state["requested_tools"] == ["search_logs"]
     assert state["rejected_tools"] == state["executed_tools"] == []
     assert state["tool_results"][0].status == "unavailable"
@@ -256,3 +270,84 @@ async def test_diagnosis_receives_scoped_mcp_evidence(monkeypatch, tmp_path, con
     assert state["evidence_ids"] == ["log-1", "deploy-1"]
     assert state["cited_evidence_ids"] == ["log-1"]
     assert state["evidence_checks"] == ["excerpt_match"]
+
+
+async def test_follow_up_cannot_repeat_a_read(plan, context):
+    state = await plan(
+        ["get_service_metrics"], context, follow_up={"tool": "get_service_metrics"}
+    )
+    assert state["executed_tools"] == state["rejected_tools"] == ["get_service_metrics"]
+    assert state["stop_reason"] == "duplicate_tool"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [{"tool": "create_github_issue"}, {"tool": "search_logs", "fixture_id": "other"}],
+)
+async def test_follow_up_rejects_writes_and_arguments(plan, context, bad, monkeypatch):
+    from app.investigation.contracts import ServiceMetricsResult
+
+    call = AsyncMock(
+        return_value=ServiceMetricsResult(tool="get_service_metrics", status="empty")
+    )
+    monkeypatch.setattr(InvestigationClient, "call", call)
+    with pytest.raises(LLMResponseValidationError):
+        await plan(["get_service_metrics"], context, follow_up=bad)
+    call.assert_awaited_once_with({"tool": "get_service_metrics"})
+
+
+async def test_disagreeing_measurements_allow_only_one_more_read(
+    plan, context, monkeypatch
+):
+    from app.investigation.contracts import (
+        SearchLogsResult,
+        ServiceMetricsResult,
+        metric_evidence_id,
+        metric_window_bounds,
+    )
+
+    scope = context.scope
+    start, end = metric_window_bounds(scope, "recent")
+    # The reported fraction disagrees with the counts for this exact window.
+    inconsistent = ServiceMetricsResult.model_validate(
+        {
+            "tool": "get_service_metrics",
+            "status": "ok",
+            "observations": [
+                {
+                    "fixture_id": scope.fixture_id,
+                    "service": scope.service,
+                    "environment": scope.environment,
+                    "timestamp": end,
+                    "source": "synthetic",
+                    "evidence_id": metric_evidence_id(scope, "recent"),
+                    "value": {
+                        "window": "recent",
+                        "window_start": start,
+                        "request_count": 4,
+                        "error_count": 2,
+                        "error_fraction": 0.1,
+                        "latency_sample_count": 0,
+                        "p95_latency_ms": None,
+                    },
+                }
+            ],
+        }
+    )
+    call = AsyncMock(
+        side_effect=[
+            inconsistent,
+            SearchLogsResult(tool="search_logs", status="unavailable"),
+        ]
+    )
+    monkeypatch.setattr(InvestigationClient, "call", call)
+    state = await plan(
+        ["get_service_metrics"], context, follow_up={"tool": "search_logs"}
+    )
+    assert state["follow_up_reason"] == "conflict"
+    assert state["stop_reason"] == "follow_up_limit"
+    assert state["tool_statuses"] == {
+        "get_service_metrics": "ok",
+        "search_logs": "unavailable",
+    }
+    assert call.await_count == 2

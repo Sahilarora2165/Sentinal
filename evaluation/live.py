@@ -36,6 +36,7 @@ from app.llm.llm_provider import GeminiModel
 from app.llm.quota import GeminiQuota, QuotaLimits
 from app.models.postmortem import Postmortem
 from app.schemas import (
+    FollowUpSchema,
     LogAnalysisSchema,
     RootCauseSchema,
     TriageSchema,
@@ -359,6 +360,7 @@ async def run_live(
                         schema.model_json_schema()
                         for schema in (
                             LogAnalysisSchema,
+                            FollowUpSchema,
                             RootCauseSchema,
                             TriageSchema,
                             Prediction,

@@ -22,6 +22,9 @@ class IncidentState(TypedDict):
     executed_tools: list[ToolName]
     tool_results: list[ToolResult]
     evidence_ids: list[str]
+    follow_up_reason: Literal["empty", "conflict", "failed"] | None
+    stop_reason: str
+    tool_statuses: dict[ToolName, str]
     service_name: Optional[str]
     environment: Optional[str]
     error_type: Optional[str]

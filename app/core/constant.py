@@ -15,6 +15,9 @@ class Constants:
     LOG_ANALYZER_AGENT: str = "log_analyzer"
     LOG_ANALYZER_PROMPT: str = "sentinel-log-analyzer-v2"
 
+    FOLLOW_UP_AGENT: str = "follow_up"
+    FOLLOW_UP_PROMPT: str = "sentinel-follow-up-v1"
+
     ROOT_CAUSE_AGENT: str = "root_cause"
     ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer-v3"
 

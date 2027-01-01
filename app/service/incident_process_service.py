@@ -28,6 +28,7 @@ from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
 from app.utils.fingerprint import compute_fingerprint
+from mcp_servers.investigation.server import InvestigationInput
 
 
 class IncidentProcessService:
@@ -89,6 +90,7 @@ async def analyze_incident(
     raw_payload: str,
     database: AsyncSession | async_sessionmaker[AsyncSession],
     *,
+    investigation: InvestigationInput | None = None,
     invoker: GeminiInvoker | None = None,
     journal: GeminiJobJournal | None = None,
     prior_attempts: int = 0,
@@ -127,7 +129,13 @@ async def analyze_incident(
             ):
                 final_state = await get_incident_graph().ainvoke(
                     initial_state,
-                    config={"configurable": {"db": database, "read_recurrence": True}},
+                    config={
+                        "configurable": {
+                            "db": database,
+                            "read_recurrence": True,
+                            "investigation": investigation,
+                        }
+                    },
                 )
     except TimeoutError:
         raise AnalysisTimeout("Incident analysis deadline reached") from None
@@ -175,6 +183,9 @@ def _build_findings(incident_id: int, final_state: Dict[str, Any]):
                 "rejected_tools",
                 "executed_tools",
                 "evidence_ids",
+                "tool_statuses",
+                "follow_up_reason",
+                "stop_reason",
             ],
             "root_cause_confidence",
         ),

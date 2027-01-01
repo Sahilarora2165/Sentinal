@@ -43,15 +43,19 @@ from app.utils.response_log import GeminiEvent, log_gemini_event
 
 Schema = TypeVar("Schema", bound=BaseModel)
 MAX_JOB_ATTEMPTS = 5
+# Diagnosis and triage must still fit after any optional planning attempt.
+FINAL_CALLS = 2
 MAX_INPUT_TOKENS = 4096
 REQUEST_DEADLINE = 20.0
 JOB_DEADLINE = 90.0
 
 
 class GeminiStageCheckpoint(TypedDict):
+    stage: str
     signature: str
     output: dict[str, Any]
     recurrence_count: NotRequired[int]
+    investigation: NotRequired[dict[str, Any]]
 
 
 class GeminiJobJournal(Protocol):
@@ -60,6 +64,8 @@ class GeminiJobJournal(Protocol):
     async def reserve_attempt(self, retry_used: bool) -> None: ...
 
     async def save_stage(self, checkpoint: GeminiStageCheckpoint) -> None: ...
+
+    async def save_investigation(self, progress: dict[str, Any]) -> None: ...
 
 
 @dataclass
@@ -197,6 +203,23 @@ class GeminiInvoker:
         finally:
             self._job.reset(token)
 
+    @property
+    def current_journal(self) -> GeminiJobJournal | None:
+        job = (_invoker_override.get() or self)._job.get()
+        return job.journal if job else None
+
+    def can_plan_follow_up(self) -> bool:
+        job = (_invoker_override.get() or self)._job.get()
+        if job is None:
+            return False
+        if job.journal and job.stage_index < len(job.journal.checkpoints):
+            # A confirmed planner response replays even when no attempts remain.
+            return (
+                job.journal.checkpoints[job.stage_index].get("stage")
+                == Constants.FOLLOW_UP_AGENT
+            )
+        return job.max_attempts - job.attempts > FINAL_CALLS
+
     def _remaining(self, job: _Job) -> float:
         return JOB_DEADLINE - (self._monotonic() - job.started_at)
 
@@ -318,6 +341,10 @@ class GeminiInvoker:
                 wait = max(0.0, failure.retry_at - self._wall())
                 if (
                     job.retry_used
+                    or (
+                        stage == Constants.FOLLOW_UP_AGENT
+                        and not self.can_plan_follow_up()
+                    )
                     or job.attempts >= job.max_attempts
                     or wait >= self._remaining(job)
                 ):
@@ -333,6 +360,7 @@ class GeminiInvoker:
                     }
                     response = schema.model_validate(output)
                     checkpoint: GeminiStageCheckpoint = {
+                        "stage": stage,
                         "signature": signature,
                         "output": output,
                     }

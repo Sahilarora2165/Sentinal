@@ -175,6 +175,11 @@ class GithubActionFindingResponse(BaseModel):
     issue_number: Optional[int]
 
 
+class FollowUpSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    tool: ToolName | None
+
+
 class LogAnalysisSchema(BaseModel):
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
