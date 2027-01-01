@@ -39,7 +39,7 @@ class FakeClock:
 
 
 def sdk_response(
-    text='{"service_name":"synthetic-checkout"}',
+    text='{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name":"synthetic-checkout"}',
     *,
     usage=None,
 ):
@@ -324,7 +324,7 @@ async def test_trims_only_lower_ranked_history_and_keeps_incident_details(harnes
     name = Constants.ROOT_CAUSE_PROMPT
     history = ["Closest postmortem\n\nContinuation", "unrelated-" * 450]
     send.return_value = sdk_response(
-        '{"root_cause_hypothesis":"synthetic","root_cause_confidence":0.5}'
+        '{"diagnosis_status":"insufficient_evidence","unresolved_contradiction":false}'
     )
     await invoker.invoke(
         llm,
@@ -339,6 +339,7 @@ async def test_trims_only_lower_ranked_history_and_keeps_incident_details(harnes
             "endpoint": "/cart",
             "occurrence_count": 1,
             "recurrence_count": 2,
+            "current_evidence": "synthetic incident evidence",
             "retrieved_context": "\n\n".join(history),
         },
         history_blocks=history,

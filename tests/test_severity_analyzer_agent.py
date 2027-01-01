@@ -56,32 +56,3 @@ class TestSeverityAgentInitialization:
 
             with pytest.raises(LLMInitializationError):
                 SeverityAgent()
-
-    # class TestSeverityAnalyzeHappyPath:
-
-    #     @pytest.mark.asyncio
-    #     async def test_analyze_severity_happy_path(self, mock_llm_factory:Any, mock_prompt_registry:Any):
-
-    #         fake_response = SeveritySchema()
-
-    #         fake_structured_llm = MagicMock()
-    #         mock_llm_factory.with_structured_output.return_value = fake_structured_llm
-
-    #         fake_chain = MagicMock()
-    #         fake_chain.ainvoke = AsyncMock(return_value=fake_response)
-
-    #         fake_prompt = mock_prompt_registry.get_prompt.return_value
-
-    #         fake_prompt.__or__ = MagicMock(return_value=fake_chain)
-
-    #         agent = SeverityAgent()
-
-    #         result = await agent.analyze_severity(raw_payload="some raw log text")
-
-    #         assert isinstance(result, SeveritySchema)
-    #         assert result.severity == "high"
-    #         assert result.error_type == "DatabaseConnectionError"
-    #         assert result.stack_trace == "psycopg2.OperationalError: connection refused"
-    #         assert result.endpoint == "/api/v1/checkout"
-    #         assert result.occurrence_count == 47
-    #         assert result.occurred_at == "2026-08-06T14:32:00Z"

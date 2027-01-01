@@ -63,7 +63,7 @@ A temporary quota pause exits with code 75 and prints the next eligible UTC time
 
 ### Live development runs
 
-Use a disposable, pre-seeded PostgreSQL database with pgvector and set its connection URL in the `EVALUATION_DATABASE_URL` environment variable. The runner accepts the synthetic postmortems from the inherited and development history files. It fingerprints the actual read-only rows and vectors before inference and checks the same snapshot for every case. The application database URL is separate.
+Use a disposable, pre-seeded PostgreSQL database with pgvector and set its connection URL in the `EVALUATION_DATABASE_URL` environment variable. The runner accepts the synthetic postmortems from the inherited and development history files. Apply the current migration and rerun the curated seed when upgrading an existing evaluation database. The runner fingerprints the read-only corpus rows and vectors using the frozen baseline format and also checks their verified resolution metadata against the seed for every case. The application database URL is separate.
 
 Verify the Gemini project's free access and configure its `GOOGLE_API_KEY`, `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, `GEMINI_REQUESTS_PER_DAY`, and shared `GEMINI_BUDGET_PATH` in the application settings. The live command requires an explicit run ID and a total attempt cap in addition to those project limits. For example, use a five-attempt ceiling for a one-case smoke test.
 
@@ -72,7 +72,7 @@ uv run --frozen python -m evaluation.runner --live --confirm-free-tier \
   --run-id development-live-smoke --limit 1 --budget 5
 ```
 
-The live adapter invokes the current four-stage analysis graph with fresh incident state and a read-only database session per case. It captures the baseline's free-text hypothesis and usage, keeps tracing disabled, and has no publishing tool. Both execution modes are restricted to the development split in this task.
+The live adapter invokes the analysis graph with fresh incident state and a read-only database session per case. The frozen baseline captures a free-text hypothesis. The Task 23 adapter preserves the verified diagnosis status and cause code, maps alert citations to the case ID and records the next check on abstention. It captures usage, keeps tracing disabled and has no publishing tool. The adapter does not supply tool fixtures yet. Both execution modes are restricted to the development split in this task.
 
 ## Free-tier execution
 

@@ -13,9 +13,10 @@ from app.core.exception import (
 )
 from app.core.prompt_registry import PromptRegistry
 from app.core.settings import settings
+from app.investigation.diagnosis import CurrentEvidence
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
-from app.schemas import RootCauseSchema
+from app.schemas import InvestigationObjective, RootCauseSchema
 from app.service.embedding_service import EmbeddingService
 from app.service.retrieval_service import RetrievalService
 
@@ -47,7 +48,9 @@ class RootCauseAgent:
         endpoint: Optional[str],
         occurrence_count: Optional[int],
         recurrence_count: Optional[int] = None,
-        broad_retrieval: bool = False,
+        *,
+        evidence: CurrentEvidence,
+        objective: InvestigationObjective,
     ) -> Dict[str, Any]:
         query_text = f"{error_type or ''} in {service_name or ''}: {stack_trace or ''}"
         try:
@@ -63,7 +66,7 @@ class RootCauseAgent:
 
         try:
             matches = await self.retrieval_service.find_similar_postmortems(
-                query_embedding, top_k=2, broad=broad_retrieval
+                query_embedding, service_name=service_name, error_type=error_type
             )
         except SentinelException:
             raise
@@ -71,13 +74,19 @@ class RootCauseAgent:
             raise RetrievalServiceError("Failed to retrieve similar postmortems") from e
 
         postmortems = [
-            f"- Past incident ({m['postmortem'].service_name}, {m['postmortem'].error_type}, "
-            f"similarity distance {m['distance']:.3f}): {m['postmortem'].summary}"
+            f"- Postmortem #{m['postmortem_id']} ({m['service_name']}, {m['error_type']}, "
+            f"cosine distance {m['distance']:.3f}): {m['summary']}"
+            + (
+                f"\n  Verified prior resolution: {m['verified_resolution']}"
+                if m["verified_resolution"]
+                else ""
+            )
             for m in matches
         ]
         context = "\n\n".join(postmortems) or (
             "No sufficiently similar past incidents found in the knowledge base."
         )
+        evidence = evidence.for_prompt()
         response = await get_gemini_invoker().invoke(
             self.llm,
             Constants.ROOT_CAUSE_AGENT,
@@ -89,14 +98,20 @@ class RootCauseAgent:
                 "error_type": error_type or "unknown",
                 "stack_trace": stack_trace or "not available",
                 "endpoint": endpoint or "unknown",
-                "occurrence_count": occurrence_count or "unknown",
-                "recurrence_count": recurrence_count or "unknown",
+                "occurrence_count": (
+                    occurrence_count if occurrence_count is not None else "unknown"
+                ),
+                "recurrence_count": (
+                    recurrence_count if recurrence_count is not None else "unknown"
+                ),
                 "retrieved_context": context,
+                "current_evidence": evidence.render(),
             },
             history_blocks=postmortems,
         )
+        finding = evidence.verify(response, objective)
         return {
-            "root_cause_hypothesis": response.root_cause_hypothesis,
-            "root_cause_confidence": response.root_cause_confidence,
-            "rag_grounded": bool(matches),
+            **dict(finding),
+            "historical_postmortems": matches,
+            "rag_grounded": False,
         }

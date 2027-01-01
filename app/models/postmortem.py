@@ -5,6 +5,7 @@ from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
+from app.core.constant import Constants
 from app.database.database import Base
 
 
@@ -15,5 +16,8 @@ class Postmortem(Base):
     service_name: Mapped[str] = mapped_column(String, nullable=False)
     error_type: Mapped[str] = mapped_column(String, nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding: Mapped[list[float]] = mapped_column(Vector(768), nullable=False)
+    verified_resolution: Mapped[str | None] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(
+        Vector(Constants.EMBEDDING_DIMENSIONS), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())

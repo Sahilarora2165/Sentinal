@@ -1,6 +1,7 @@
 """Worker acceptance checks on PostgreSQL. All model responses are synthetic."""
 
 import asyncio
+import json
 import os
 import sys
 from datetime import UTC, datetime, timedelta
@@ -60,19 +61,20 @@ async def queue(postgresql_database):
         await async_engine.dispose()
 
 
-def enqueue(engine, *, eligible=True):
+def enqueue(engine, *, eligible=True, payload="Synthetic timeout"):
     with engine.begin() as connection:
         return connection.scalar(
             text("""
             INSERT INTO raw_incidents
                 (source, raw_payload, delivery_key, payload_digest, status, available_at)
-            VALUES ('webhook', 'Synthetic timeout', gen_random_uuid()::text,
+            VALUES ('webhook', :payload, gen_random_uuid()::text,
                     repeat('a', 64), 'queued', :available_at)
             RETURNING id
         """),
             {
+                "payload": payload,
                 "available_at": datetime.now(UTC)
-                + timedelta(hours=1 if not eligible else 0)
+                + timedelta(hours=1 if not eligible else 0),
             },
         )
 
@@ -116,12 +118,34 @@ def gemini(monkeypatch, tmp_path):
     get_incident_graph.cache_clear()
 
 
-def model_responses():
+def model_responses(
+    *, extraction=None, impact="significant", incident_id=1, excerpt="Synthetic timeout"
+):
     outputs = [
-        '{"service_name":"checkout","error_type":"Timeout"}',
-        '{"root_cause_hypothesis":"Pool saturation","root_cause_confidence":0.9}',
-        '{"severity_level":"P2","severity_reasoning":"Synthetic impact","severity_confidence":0.9}',
-        '{"suggested_fix":"Inspect connection pool","fix_confidence":0.9,"github_issue_body":"Synthetic draft"}',
+        json.dumps(
+            {"investigation_objective": "alert_sufficient", "requested_tools": []}
+            | (extraction or {"service_name": "checkout", "error_type": "Timeout"})
+        ),
+        json.dumps(
+            {
+                "diagnosis_status": "diagnosed",
+                "cause_code": "dependency_timeout",
+                "unresolved_contradiction": False,
+                "citations": [
+                    {"evidence_id": f"alert-{incident_id}", "excerpt": excerpt}
+                ],
+                "root_cause_hypothesis": "A dependency timed out.",
+                "root_cause_confidence": 0.9,
+            }
+        ),
+        json.dumps(
+            {
+                "impact": impact,
+                "action": "check_dependency",
+                "fix_confidence": 0.9,
+                "severity_confidence": 0.9,
+            }
+        ),
     ]
     return [
         GenerateContentResponse.model_validate(
@@ -129,6 +153,135 @@ def model_responses():
         )
         for output in outputs
     ]
+
+
+async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
+    engine, repository, clock = queue
+    first = enqueue(
+        engine, payload="Synthetic timeout\nImpact: Minor delay without failed requests"
+    )
+    later = enqueue(
+        engine, payload="Synthetic timeout\nImpact: Core service down for all users"
+    )
+    send, build = gemini
+    common = {
+        "service_name": "checkout",
+        "environment": "prod",
+        "error_type": "Timeout",
+    }
+    send.side_effect = [
+        *model_responses(
+            extraction=common | {"endpoint": "/orders/123", "occurrence_count": 1},
+            impact="minor",
+        ),
+        *model_responses(
+            extraction=common | {"endpoint": "/orders/456", "occurrence_count": 100},
+            impact="unknown",
+            incident_id=later,
+        ),
+    ]
+    worker = IncidentWorker(repository, invoker=build(clock))
+    assert await worker.run_once()
+    assert await worker.run_once()
+    assert send.await_count == 6
+    assert "Recurrence count: 0\n" in send.await_args_list[1].kwargs["contents"]
+    assert "Recurrence count: 1\n" in send.await_args_list[4].kwargs["contents"]
+    assert "Occurrence count: 1\n" in send.await_args_list[2].kwargs["contents"]
+    assert "Occurrence count: 100\n" in send.await_args_list[5].kwargs["contents"]
+
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text("""
+                SELECT parsed.raw_incident_id, parsed.canonical_incident_id,
+                       parsed.recurrence_count, finding.output->>'severity_level'
+                FROM parsed_incidents AS parsed
+                JOIN agent_findings AS finding USING (raw_incident_id)
+                WHERE finding.agent_name = 'severity'
+                ORDER BY parsed.raw_incident_id
+            """)
+        ).all()
+    assert rows == [(first, first, 0, "P4"), (later, first, 1, "P1")]
+
+
+async def test_worker_saves_rejected_unbound_plan_with_findings(queue, gemini):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    send, build = gemini
+    send.side_effect = model_responses(
+        extraction={
+            "service_name": "checkout",
+            "investigation_objective": "impact_unknown",
+            "requested_tools": ["get_service_metrics"],
+        }
+    )
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    with engine.connect() as connection:
+        output = connection.scalar(
+            text("""
+                SELECT output FROM agent_findings
+                WHERE raw_incident_id = :id AND agent_name = 'root_cause'
+            """),
+            {"id": incident_id},
+        )
+    assert output["investigation_route"] == "rejected"
+    assert output["investigation_objective"] == "impact_unknown"
+    assert (
+        output["requested_tools"] == output["rejected_tools"] == ["get_service_metrics"]
+    )
+    assert output["executed_tools"] == output["evidence_ids"] == []
+
+
+@pytest.mark.parametrize("forged", [False, True])
+async def test_finding_preserves_evidence_checks_after_finalization(
+    queue, gemini, forged
+):
+    engine, repository, clock = queue
+    incident_id = enqueue(
+        engine,
+        payload="Synthetic timeout\nImpact: Checkout blocked for a significant cohort",
+    )
+    send, build = gemini
+    send.side_effect = model_responses(
+        incident_id=incident_id, excerpt="invented" if forged else "Synthetic timeout"
+    )
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    assert read_job(engine, incident_id).status == "completed"
+    with engine.connect() as connection:
+        saved = dict(
+            connection.execute(
+                text(
+                    "SELECT agent_name, output FROM agent_findings WHERE raw_incident_id=:id"
+                ),
+                {"id": incident_id},
+            ).all()
+        )
+    finding = saved["root_cause"]
+    assert send.await_count == 3
+    assert saved["severity"]["impact"] == "significant"
+    assert saved["severity"]["severity_level"] == "P2"
+    remediation = saved["remediation"]
+    assert remediation["recommendation"] and remediation["verification_step"]
+    if forged:
+        assert finding["diagnosis_status"] == "insufficient_evidence"
+        assert finding["evidence_checks"] == ["excerpt_mismatch"]
+        assert finding["cause_code"] is None and finding["next_check"]
+        assert finding["citations"] == [] and "invented" not in str(saved)
+        assert remediation["recommendation"] == finding["next_check"]
+        assert (
+            remediation["suggested_fix"]
+            is remediation["github_issue_title"]
+            is remediation["github_issue_body"]
+            is None
+        )
+    else:
+        assert remediation["github_issue_title"].startswith("[P2]")
+        assert remediation["verification_step"] in remediation["github_issue_body"]
+        assert remediation["suggested_fix"] == remediation["recommendation"]
+        assert finding["diagnosis_status"] == "diagnosed"
+        assert finding["evidence_checks"] == ["excerpt_match"]
+        assert finding["cited_evidence_ids"] == [f"alert-{incident_id}"]
+        assert finding["citations"][0]["excerpt"] == "Synthetic timeout"
+        assert finding["cause_code"] == "dependency_timeout"
 
 
 async def test_skip_locked_and_prefer_oldest_eligible_job(queue):
@@ -292,7 +445,7 @@ async def test_quota_pauses_preserve_completed_stages(queue, gemini):
     send.side_effect = model_responses()
     worker = IncidentWorker(repository, invoker=build(clock, rpm=1))
 
-    for attempts in range(1, 4):
+    for attempts in range(1, 3):
         assert await worker.run_once()
         job = read_job(engine, incident_id)
         assert job.status == "queued" and job.failure_code is None
@@ -315,10 +468,53 @@ async def test_quota_pauses_preserve_completed_stages(queue, gemini):
         job.deferral_count,
         job.request_budget_used,
         job.attempt_count,
-    ) == ("completed", 3, 4, 1)
-    assert send.await_count == 4
+    ) == ("completed", 2, 3, 1)
+    assert send.await_count == 3
     assert job.stage_checkpoints == []
     assert len(results(engine)[0]) == 1
+
+
+async def test_quota_resume_preserves_recurrence_seen_at_diagnosis(queue, gemini):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    fields = {
+        "service_name": "checkout",
+        "environment": "prod",
+        "error_type": "Timeout",
+        "endpoint": "/orders/123",
+    }
+    send, build = gemini
+    send.side_effect = model_responses(extraction=fields)
+    worker = IncidentWorker(repository, invoker=build(clock, rpm=2))
+
+    assert await worker.run_once()
+    paused = read_job(engine, incident_id)
+    assert paused.status == "queued"
+    assert paused.stage_checkpoints[-1]["recurrence_count"] == 0
+
+    other_id = enqueue(engine)
+    other_claim = await repository.claim_next()
+    assert other_claim is not None and other_claim.incident_id == other_id
+    assert await repository.finalize(
+        other_claim,
+        ParsedIncident(raw_incident_id=other_id, fingerprint="synthetic", **fields),
+        [],
+    )
+
+    clock.advance(61)
+    assert await worker.run_once()
+    assert read_job(engine, incident_id).status == "completed"
+    assert send.await_count == 3
+    with engine.connect() as db:
+        assert (
+            db.scalar(
+                text(
+                    "SELECT recurrence_count FROM parsed_incidents WHERE raw_incident_id = :id"
+                ),
+                {"id": incident_id},
+            )
+            == 1
+        )
 
 
 async def test_provider_quota_deferral_does_not_reset_the_transient_retry(
@@ -412,9 +608,9 @@ async def test_failed_save_is_atomic_and_reviewer_retry_reuses_progress(
     assert (job.status, job.failure_code, job.request_budget_used) == (
         "failed",
         "save_failed",
-        4,
+        3,
     )
-    assert len(job.stage_checkpoints) == 4
+    assert len(job.stage_checkpoints) == 3
     assert results(engine) == ([], [])
 
     with engine.begin() as connection:
@@ -438,11 +634,11 @@ async def test_failed_save_is_atomic_and_reviewer_retry_reuses_progress(
     assert (job.status, job.attempt_count, job.request_budget_used) == (
         "completed",
         2,
-        4,
+        3,
     )
     assert len(results(engine)[0]) == 1
     assert sorted(results(engine)[1]) == ["remediation", "root_cause", "severity"]
-    assert send.await_count == 4
+    assert send.await_count == 3
 
 
 async def test_active_analysis_deadline_releases_the_job(queue, gemini, monkeypatch):
@@ -529,3 +725,327 @@ async def test_deadline_cancels_waiting_for_slow_local_embedding(
         1,
     )
     assert results(engine) == ([], [])
+
+
+def bind_telemetry(monkeypatch, directory, incident_id):
+    monkeypatch.setattr(settings, "sentinel_investigation_dir", str(directory))
+    fields = {
+        "service": "checkout",
+        "environment": "prod",
+        "timestamp": "2026-12-01T00:00:00Z",
+        "source": "synthetic",
+    }
+    path = directory / f"{incident_id}.json"
+    path.write_text(
+        json.dumps(
+            {
+                "scope": {
+                    "fixture_id": "local-25",
+                    "service": fields["service"],
+                    "environment": fields["environment"],
+                    "incident_at": fields["timestamp"],
+                },
+                "fixture": {
+                    "case_id": "local-25",
+                    "records": [
+                        fields
+                        | {
+                            "kind": "log",
+                            "level": "error",
+                            "message": "Synthetic timeout",
+                            "evidence_id": "log-25",
+                        }
+                    ],
+                },
+            }
+        )
+    )
+    return path
+
+
+def follow_up_response(tool="search_logs"):
+    return GenerateContentResponse.model_validate(
+        {"candidates": [{"content": {"parts": [{"text": json.dumps({"tool": tool})}]}}]}
+    )
+
+
+def saved_investigation(engine):
+    with engine.connect() as db:
+        return db.scalar(
+            text("SELECT output FROM agent_findings WHERE agent_name='root_cause'")
+        )
+
+
+async def test_worker_uses_one_follow_up_and_releases_db_during_inference(
+    queue, gemini, monkeypatch, tmp_path
+):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    bind_telemetry(monkeypatch, tmp_path, incident_id)
+    send, build = gemini
+    initial, diagnosis, severity = model_responses(
+        extraction={
+            "requested_tools": ["get_service_metrics", "list_deployments"],
+            "investigation_objective": "cause_unknown",
+        }
+    )
+    replies = iter([initial, follow_up_response(), diagnosis, severity])
+
+    async def respond(**kwargs):
+        # The worker pool has capacity one, so a retained connection blocks this query.
+        async with repository.sessions() as db:
+            assert await db.scalar(text("SELECT 1")) == 1
+        return next(replies)
+
+    send.side_effect = respond
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    job = read_job(engine, incident_id)
+    assert (job.status, job.request_budget_used, send.await_count) == (
+        "completed",
+        4,
+        4,
+    )
+    finding = saved_investigation(engine)
+    assert finding["executed_tools"] == [
+        "get_service_metrics",
+        "list_deployments",
+        "search_logs",
+    ]
+    assert finding["evidence_ids"] == ["log-25"]
+    assert finding["follow_up_reason"] == "empty"
+    assert finding["stop_reason"] == "tool_limit"
+    assert "log-25" in send.await_args_list[2].kwargs["contents"]
+
+
+async def test_restart_after_planner_reuses_reads_and_finishes_with_one_retry(
+    queue, gemini, monkeypatch, tmp_path
+):
+    from app.mcp_client.investigation_mcp_client import InvestigationClient
+
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    bind_telemetry(monkeypatch, tmp_path, incident_id)
+    send, build = gemini
+    extraction, diagnosis, severity = model_responses(
+        extraction={"requested_tools": ["get_service_metrics", "list_deployments"]}
+    )
+    send.side_effect = [
+        extraction,
+        follow_up_response(),
+        httpx.ReadTimeout("synthetic"),
+        diagnosis,
+        severity,
+    ]
+    assert await IncidentWorker(repository, invoker=build(clock, rpm=2)).run_once()
+    paused = read_job(engine, incident_id)
+    assert paused.status == "queued" and paused.request_budget_used == 2
+    reads = paused.stage_checkpoints[0]["investigation"]
+    assert reads["stop_reason"] == "tool_limit"
+    assert reads["executed"] == [
+        "get_service_metrics",
+        "list_deployments",
+        "search_logs",
+    ]
+    assert "fixture" not in reads
+    call = AsyncMock(side_effect=AssertionError("Replayed a completed tool"))
+    monkeypatch.setattr(InvestigationClient, "call", call)
+    clock.advance(61)
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    job = read_job(engine, incident_id)
+    assert (job.status, job.request_budget_used, job.provider_retry_used) == (
+        "completed",
+        5,
+        True,
+    )
+    assert send.await_count == 5 and job.stage_checkpoints == []
+    assert saved_investigation(engine)["evidence_ids"] == ["log-25"]
+    call.assert_not_awaited()
+
+
+async def test_crash_during_first_read_does_not_repeat_dispatch(
+    queue, gemini, monkeypatch, tmp_path
+):
+    from app.mcp_client.investigation_mcp_client import InvestigationClient
+
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    bind_telemetry(monkeypatch, tmp_path, incident_id)
+    send, build = gemini
+    extraction, diagnosis, severity = model_responses(
+        extraction={"requested_tools": ["get_service_metrics", "list_deployments"]}
+    )
+    send.side_effect = [extraction, follow_up_response(), diagnosis, severity]
+    original = InvestigationClient.call
+    calls = []
+    dispatched = asyncio.Event()
+
+    async def interrupt(self, payload):
+        calls.append(payload["tool"])
+        result = await original(self, payload)
+        if len(calls) == 1:
+            dispatched.set()
+            await asyncio.Event().wait()
+        return result
+
+    monkeypatch.setattr(InvestigationClient, "call", interrupt)
+    owner = asyncio.create_task(
+        IncidentWorker(repository, invoker=build(clock)).run_once()
+    )
+    try:
+        await asyncio.wait_for(dispatched.wait(), 12)
+    finally:
+        owner.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await owner
+    crashed = read_job(engine, incident_id)
+    assert crashed.request_budget_used == len(crashed.stage_checkpoints) == 1
+    assert (
+        crashed.stage_checkpoints[0]["investigation"]["results"][0]["tool"]
+        == "get_service_metrics"
+    )
+    clock.advance(121)
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    job = read_job(engine, incident_id)
+    assert (job.status, job.attempt_count, job.request_budget_used) == (
+        "completed",
+        2,
+        4,
+    )
+    assert send.await_count == 4
+    assert calls == ["get_service_metrics", "list_deployments", "search_logs"]
+    finding = saved_investigation(engine)
+    assert finding["follow_up_reason"] == "failed"
+    assert finding["tool_statuses"]["get_service_metrics"] == "unavailable"
+    assert finding["evidence_ids"] == ["log-25"]
+
+
+async def test_failed_tools_fall_back_to_explicit_abstention(
+    queue, gemini, monkeypatch, tmp_path
+):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    path = bind_telemetry(monkeypatch, tmp_path, incident_id)
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"fixture": None}))
+    send, build = gemini
+    extraction, _, severity = model_responses(
+        extraction={"requested_tools": ["list_deployments"]}
+    )
+    abstain = GenerateContentResponse.model_validate(
+        {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "text": json.dumps(
+                                    {
+                                        "diagnosis_status": "insufficient_evidence",
+                                        "unresolved_contradiction": False,
+                                    }
+                                )
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    )
+    send.side_effect = [extraction, follow_up_response(), abstain, severity]
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    finding = saved_investigation(engine)
+    assert finding["follow_up_reason"] == "failed"
+    assert finding["tool_statuses"] == {
+        "list_deployments": "unavailable",
+        "search_logs": "unavailable",
+    }
+    assert (
+        finding["diagnosis_status"] == "insufficient_evidence" and finding["next_check"]
+    )
+    assert finding["cause_code"] is None and send.await_count == 4
+
+
+async def test_lost_attempts_leave_room_for_diagnosis_and_triage_only(
+    queue, gemini, monkeypatch, tmp_path
+):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    bind_telemetry(monkeypatch, tmp_path, incident_id)
+    lost = await repository.claim_next()
+    assert lost
+    await repository.reserve_attempt(lost, False)
+    await repository.reserve_attempt(lost, True)
+    clock.advance(121)
+    send, build = gemini
+    send.side_effect = model_responses(
+        extraction={"requested_tools": ["list_deployments"]}
+    )
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    job = read_job(engine, incident_id)
+    assert (job.status, job.request_budget_used, send.await_count) == (
+        "completed",
+        5,
+        3,
+    )
+    assert saved_investigation(engine)["stop_reason"] == "call_limit"
+
+
+async def test_optional_planner_retry_preserves_last_two_attempts(
+    queue, gemini, monkeypatch, tmp_path
+):
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    bind_telemetry(monkeypatch, tmp_path, incident_id)
+    lost = await repository.claim_next()
+    assert lost
+    await repository.reserve_attempt(lost, False)
+    clock.advance(121)
+    send, build = gemini
+    extraction, diagnosis, severity = model_responses(
+        extraction={"requested_tools": ["list_deployments"]}
+    )
+    send.side_effect = [extraction, httpx.ReadTimeout("synthetic"), diagnosis, severity]
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    job = read_job(engine, incident_id)
+    assert (job.status, job.request_budget_used, send.await_count) == (
+        "completed",
+        5,
+        4,
+    )
+    assert saved_investigation(engine)["stop_reason"] == "planner_failed"
+
+
+@pytest.mark.parametrize("change_binding", [False, True])
+async def test_restart_after_extraction_checks_binding_before_reusing_observations(
+    queue, gemini, monkeypatch, tmp_path, change_binding
+):
+    from app.mcp_client.investigation_mcp_client import InvestigationClient
+
+    engine, repository, clock = queue
+    incident_id = enqueue(engine)
+    path = bind_telemetry(monkeypatch, tmp_path, incident_id)
+    send, build = gemini
+    send.side_effect = model_responses(extraction={"requested_tools": ["search_logs"]})
+    assert await IncidentWorker(repository, invoker=build(clock, rpm=1)).run_once()
+    paused = read_job(engine, incident_id)
+    assert paused.status == "queued" and paused.request_budget_used == 1
+    assert (
+        paused.stage_checkpoints[0]["investigation"]["stop_reason"]
+        == "observations_received"
+    )
+    if change_binding:
+        data = json.loads(path.read_text())
+        data["scope"]["service"] = "unrelated"
+        path.write_text(json.dumps(data))
+    call = AsyncMock(side_effect=AssertionError("Duplicate read"))
+    monkeypatch.setattr(InvestigationClient, "call", call)
+    clock.advance(61)
+    assert await IncidentWorker(repository, invoker=build(clock)).run_once()
+    job = read_job(engine, incident_id)
+    call.assert_not_awaited()
+    if change_binding:
+        assert (job.status, send.await_count) == ("failed", 1)
+        assert results(engine) == ([], [])
+    else:
+        assert (job.status, send.await_count) == ("completed", 3)
+        assert "log-25" in send.await_args_list[1].kwargs["contents"]
+        assert saved_investigation(engine)["executed_tools"] == ["search_logs"]

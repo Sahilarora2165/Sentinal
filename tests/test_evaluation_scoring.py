@@ -69,6 +69,7 @@ def record(
     status="diagnosed",
     severity="P1",
     cause: str | None = "pool_exhaustion",
+    hypothesis="Synthetic hypothesis.",
     tools=(),
     cites=(),
     duration=100,
@@ -83,7 +84,7 @@ def record(
         fields.update(
             severity=severity,
             cause_code=cause,
-            hypothesis="Synthetic hypothesis.",
+            hypothesis=hypothesis,
             evidence_ids=cites,
         )
     elif status == "insufficient_evidence":
@@ -531,3 +532,49 @@ def test_report_regenerates_offline_from_immutable_inputs(
     reference_file.write_bytes(reference_file.read_bytes() + b" ")
     assert report.main(args) == 1
     assert "Reference digest differs" in capsys.readouterr().err
+
+
+def test_exact_quote_does_not_earn_support_for_a_wrong_conclusion():
+    from app.investigation.diagnosis import CurrentEvidence
+    from app.schemas import RootCauseSchema
+
+    current = CurrentEvidence.collect(23, "connection pool full", [], None)
+    finding = current.verify(
+        RootCauseSchema.model_validate(
+            {
+                "diagnosis_status": "diagnosed",
+                "cause_code": "missing_index",
+                "root_cause_hypothesis": "A database index was missing.",
+                "citations": [
+                    {"evidence_id": "alert-23", "excerpt": "connection pool full"}
+                ],
+                "unresolved_contradiction": False,
+            }
+        ),
+        "cause_unknown",
+    )
+    assert finding.evidence_checks == ["excerpt_match"]
+    case_id = "alert-23"
+    scores = score_run(
+        "candidate",
+        (case_id,),
+        {case_id: reference(case_id, "P1")},
+        {
+            case_id: record(
+                case_id,
+                cause=finding.cause_code,
+                hypothesis=finding.root_cause_hypothesis,
+                cites=tuple(finding.cited_evidence_ids),
+            )
+        },
+        (
+            review(
+                case_id,
+                evidence_supported=False,
+                rationale="Pool usage tells us nothing about the query plan.",
+            ),
+        ),
+        planner_available=True,
+    )
+    assert scores.root_cause_top1.value == 0
+    assert scores.evidence_support.value == 0

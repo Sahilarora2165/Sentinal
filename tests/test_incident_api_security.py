@@ -20,6 +20,7 @@ from app.core.redaction import redact_text
 from app.core.settings import settings
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
+from app.mapper.incident_response_mapper import IncidentResponseMapper
 from app.models.postmortem import Postmortem
 from app.service.incident_process_service import IncidentProcessService
 from app.service.incident_service import IncidentService
@@ -304,8 +305,9 @@ async def test_canaries_stay_out_of_responses_and_application_logs(
         assert canary not in visible
 
 
+@pytest.mark.parametrize("history_only", [False, True])
 async def test_canaries_stay_out_of_storage_and_gemini_requests(
-    api, monkeypatch, tmp_path, caplog
+    api, monkeypatch, tmp_path, caplog, history_only
 ):
     client, repo, process_repo = api
     response = await client.post(
@@ -331,9 +333,11 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     db.execute.return_value.all.return_value = [
         (
             Postmortem(
+                id=42,
                 service_name="checkout",
                 error_type="Timeout",
                 summary=f"Past evidence: {CANARY}",
+                verified_resolution=f"Restored an earlier release. Contact {EMAIL}",
             ),
             0.2,
         )
@@ -347,16 +351,31 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
     monkeypatch.setattr(settings, "gemini_input_tokens_per_minute", 20_000)
     monkeypatch.setattr(settings, "gemini_requests_per_day", 10)
     responses = [
-        {"service_name": "checkout", "error_type": "Timeout"},
-        {"root_cause_hypothesis": "Synthetic cause", "root_cause_confidence": 0.9},
         {
-            "severity_level": "P1",
-            "severity_reasoning": "Synthetic outage",
-            "severity_confidence": 0.9,
+            "investigation_objective": "alert_sufficient",
+            "requested_tools": [],
+            "service_name": "checkout",
+            "error_type": "Timeout",
         },
         {
-            "suggested_fix": "Synthetic fix",
-            "github_issue_body": "Synthetic draft",
+            "diagnosis_status": "diagnosed",
+            "cause_code": "dependency_timeout",
+            "unresolved_contradiction": False,
+            "citations": [
+                {"evidence_id": "postmortem-42", "excerpt": "Past evidence"}
+                if history_only
+                else {
+                    "evidence_id": f"alert-{stored.id}",
+                    "excerpt": "checkout timeout",
+                }
+            ],
+            "root_cause_hypothesis": "Synthetic cause",
+            "root_cause_confidence": 0.9,
+        },
+        {
+            "impact": "widespread_outage",
+            "severity_confidence": 0.9,
+            "action": "check_dependency",
             "fix_confidence": 0.8,
         },
     ]
@@ -381,11 +400,33 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
         get_gemini_invoker.cache_clear()
         get_incident_graph.cache_clear()
 
-    assert result["rag_grounded"] is True
-    assert send.await_count == 4
+    assert result["rag_grounded"] is False
+    assert result["historical_postmortems"][0]["postmortem_id"] == 42
+    findings = process_repo.save_processed_incident.await_args.args[2]
+    assert (
+        findings[0].output["historical_postmortems"] == result["historical_postmortems"]
+    )
+    mapped = IncidentResponseMapper.to_response(parsed, result)
+    assert mapped.evidence_checks == findings[0].output["evidence_checks"]
+    if history_only:
+        assert send.await_count == 3
+        assert mapped.diagnosis_status == "insufficient_evidence"
+        assert mapped.evidence_checks == ["unknown_id"]
+        assert mapped.next_check and mapped.cause_code is None
+        assert (
+            mapped.suggested_fix
+            is mapped.github_issue_body
+            is mapped.fix_confidence
+            is None
+        )
+        assert "Synthetic cause" not in str(result)
+    else:
+        assert mapped.diagnosis_status == "diagnosed"
+        assert send.await_count == 3
     prompts = [call.kwargs["contents"] for call in send.await_args_list]
     assert "Synthetic checkout timeout" in prompts[0]
     assert "Past evidence:" in prompts[1]
+    assert "Verified prior resolution: Restored an earlier release." in prompts[1]
     assert "[REDACTED]" in prompts[0] and "[REDACTED]" in prompts[1]
     visible = (
         stored_input

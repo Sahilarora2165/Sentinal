@@ -28,6 +28,7 @@ from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
 from app.utils.fingerprint import compute_fingerprint
+from mcp_servers.investigation.server import InvestigationInput
 
 
 class IncidentProcessService:
@@ -89,15 +90,29 @@ async def analyze_incident(
     raw_payload: str,
     database: AsyncSession | async_sessionmaker[AsyncSession],
     *,
+    investigation: InvestigationInput | None = None,
     invoker: GeminiInvoker | None = None,
     journal: GeminiJobJournal | None = None,
     prior_attempts: int = 0,
     retry_used: bool = False,
 ) -> tuple[ParsedIncident, list[AgentFinding], Dict[str, Any]]:
+    # A completed root-cause stage replays with the prior count it actually saw.
+    saved_count = next(
+        (
+            count
+            for checkpoint in (journal.checkpoints if journal is not None else [])
+            if (count := checkpoint.get("recurrence_count")) is not None
+        ),
+        None,
+    )
     initial_state = cast(
         IncidentState,
         dict.fromkeys(IncidentState.__annotations__)
-        | {"raw_incident_id": incident_id, "raw_payload": redact_text(raw_payload)},
+        | {
+            "raw_incident_id": incident_id,
+            "raw_payload": redact_text(raw_payload),
+            "recurrence_count": saved_count,
+        },
     )
     invoker = invoker if invoker is not None else get_gemini_invoker()
     try:
@@ -113,7 +128,14 @@ async def analyze_incident(
                 tracing_context(enabled=False),
             ):
                 final_state = await get_incident_graph().ainvoke(
-                    initial_state, config={"configurable": {"db": database}}
+                    initial_state,
+                    config={
+                        "configurable": {
+                            "db": database,
+                            "read_recurrence": True,
+                            "investigation": investigation,
+                        }
+                    },
                 )
     except TimeoutError:
         raise AnalysisTimeout("Incident analysis deadline reached") from None
@@ -131,6 +153,7 @@ def _build_parsed_incident(incident_id: int, final_state: Dict[str, Any]):
     parsed = ParsedIncident(
         raw_incident_id=incident_id,
         service_name=final_state.get("service_name"),
+        environment=final_state.get("environment"),
         error_type=final_state.get("error_type"),
         stack_trace=final_state.get("stack_trace"),
         endpoint=final_state.get("endpoint"),
@@ -143,14 +166,52 @@ def _build_parsed_incident(incident_id: int, final_state: Dict[str, Any]):
 
 def _build_findings(incident_id: int, final_state: Dict[str, Any]):
     agent_specs = [
-        ("root_cause", ["root_cause_hypothesis"], "root_cause_confidence"),
+        (
+            "root_cause",
+            [
+                "diagnosis_status",
+                "cause_code",
+                "root_cause_hypothesis",
+                "citations",
+                "cited_evidence_ids",
+                "evidence_checks",
+                "next_check",
+                "historical_postmortems",
+                "investigation_objective",
+                "investigation_route",
+                "requested_tools",
+                "rejected_tools",
+                "executed_tools",
+                "evidence_ids",
+                "tool_statuses",
+                "follow_up_reason",
+                "stop_reason",
+            ],
+            "root_cause_confidence",
+        ),
         (
             "severity",
-            ["severity_level", "severity_reasoning"],
+            ["impact", "service_criticality", "severity_level", "severity_reasoning"],
             "severity_confidence",
         ),
-        ("remediation", ["suggested_fix", "github_issue_body"], "fix_confidence"),
+        (
+            "remediation",
+            [
+                "recommendation",
+                "verification_step",
+                "suggested_fix",
+                "github_issue_title",
+                "github_issue_body",
+            ],
+            "fix_confidence",
+        ),
     ]
+    final_state = {
+        **final_state,
+        "citations": [
+            c.model_dump(mode="json") for c in final_state.get("citations", [])
+        ],
+    }
     return [
         AgentFinding(
             raw_incident_id=incident_id,

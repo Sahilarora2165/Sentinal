@@ -1,4 +1,4 @@
-"""Opt-in Gemini adapter for Sentinel's four-stage analysis graph."""
+"""Opt-in Gemini adapter for Sentinel's three-request analysis graph."""
 
 import asyncio
 import json
@@ -36,10 +36,10 @@ from app.llm.llm_provider import GeminiModel
 from app.llm.quota import GeminiQuota, QuotaLimits
 from app.models.postmortem import Postmortem
 from app.schemas import (
+    FollowUpSchema,
     LogAnalysisSchema,
-    RemediationSchema,
     RootCauseSchema,
-    SeveritySchema,
+    TriageSchema,
 )
 from app.utils.response_log import GeminiEvent
 from evaluation.capture import (
@@ -179,9 +179,11 @@ class CapturedGemini(GeminiInvoker):
         return response
 
 
-def seed_inventory(root: Path) -> set[tuple[str, str, str]]:
+def seed_inventory(root: Path) -> dict[tuple[str, str, str], str | None]:
     return {
-        (row["service_name"], row["error_type"], row["summary"])
+        (row["service_name"], row["error_type"], row["summary"]): row.get(
+            "verified_resolution"
+        )
         for path in (
             root / "postmortems.json",
             root / "evaluation" / "development" / "postmortems.json",
@@ -190,7 +192,9 @@ def seed_inventory(root: Path) -> set[tuple[str, str, str]]:
     }
 
 
-async def snapshot(db: AsyncSession, allowed: set[tuple[str, str, str]]) -> str:
+async def snapshot(
+    db: AsyncSession, allowed: dict[tuple[str, str, str], str | None]
+) -> str:
     await db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
     rows = (
         await db.execute(
@@ -199,16 +203,34 @@ async def snapshot(db: AsyncSession, allowed: set[tuple[str, str, str]]) -> str:
                 Postmortem.service_name,
                 Postmortem.error_type,
                 Postmortem.summary,
+                Postmortem.verified_resolution,
                 sql_cast(Postmortem.embedding, String),
             ).order_by(Postmortem.id)
         )
     ).all()
-    history = {(service, error, summary) for _, service, error, summary, _ in rows}
-    if not history or len(history) != len(rows) or not history <= allowed:
-        raise CaptureError(
-            "Evaluation database must contain distinct synthetic seed postmortems"
+    history = {
+        (service, error, summary): resolution
+        for _, service, error, summary, resolution, _ in rows
+    }
+    if (
+        not history
+        or len(history) != len(rows)
+        or any(
+            key not in allowed or resolution != allowed[key]
+            for key, resolution in history.items()
         )
-    return digest_json([tuple(row) for row in rows])
+    ):
+        raise CaptureError(
+            "Evaluation database must contain distinct synthetic postmortems with matching seed metadata"
+        )
+    # Keep the corpus digest comparable to the frozen baseline. The additional
+    # resolution metadata is checked against the curated seed before each case.
+    return digest_json(
+        [
+            (postmortem_id, service, error, summary, embedding)
+            for postmortem_id, service, error, summary, _, embedding in rows
+        ]
+    )
 
 
 async def analyze(
@@ -273,12 +295,20 @@ async def analyze(
         raise ProviderFailure() from None
     if invoker.stage_index != len(journal.checkpoint.stages):
         raise CaptureError("Graph stopped before replaying the captured stages")
+    abstained = state["diagnosis_status"] == "insufficient_evidence"
+    alert_id = f"alert-{initial['raw_incident_id']}"
     return Prediction(
         case_id=alert.case_id,
-        status="diagnosed",
-        severity=state.get("severity_level"),
-        hypothesis=state.get("root_cause_hypothesis"),
-        recommendation=state.get("suggested_fix"),
+        status=state["diagnosis_status"],
+        severity=state["severity_level"],
+        cause_code=state["cause_code"],
+        evidence_ids=tuple(
+            alert.case_id if key == alert_id else key
+            for key in state["cited_evidence_ids"]
+        ),
+        hypothesis=None if abstained else state["root_cause_hypothesis"],
+        abstention_reason=state["root_cause_hypothesis"] if abstained else None,
+        recommendation=state["recommendation"],
     )
 
 
@@ -330,9 +360,9 @@ async def run_live(
                         schema.model_json_schema()
                         for schema in (
                             LogAnalysisSchema,
+                            FollowUpSchema,
                             RootCauseSchema,
-                            SeveritySchema,
-                            RemediationSchema,
+                            TriageSchema,
                             Prediction,
                         )
                     ]

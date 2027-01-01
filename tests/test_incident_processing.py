@@ -8,10 +8,9 @@ from google.genai.types import GenerateContentResponse
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agentic_workflow.agents import severity_agent
 from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
-from app.agentic_workflow.agents.remediation_agent import RemediationAgent
 from app.agentic_workflow.agents.root_cause_agent import RootCauseAgent
-from app.agentic_workflow.agents.severity_agent import SeverityAgent
 from app.agentic_workflow.graph.incident_graph import get_incident_graph
 from app.agentic_workflow.nodes import root_cause_node
 from app.agentic_workflow.nodes.github_action_node import GitHubActionNode
@@ -24,6 +23,7 @@ from app.core.exception import (
     RetrievalServiceError,
 )
 from app.core.settings import settings
+from app.investigation.diagnosis import CurrentEvidence
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
 from app.mapper.incident_response_mapper import IncidentResponseMapper
@@ -32,7 +32,7 @@ from app.models.agent_finding import AgentFinding
 from app.models.parsed_incident import ParsedIncident
 from app.models.raw_incident import RawIncident
 from app.repository.incident_process_repository import IncidentProcessRepository
-from app.schemas import LogAnalysisSchema, RemediationSchema, SeveritySchema
+from app.schemas import Citation, LogAnalysisSchema, TriageSchema
 from app.service.incident_process_service import IncidentProcessService
 from app.utils import response_log
 
@@ -48,32 +48,24 @@ def analysis(monkeypatch):
     monkeypatch.setattr(root_cause_node, "get_embedding_service", lambda: embedding)
 
     async def analyze_logs(self, raw_payload):
-        return LogAnalysisSchema(service_name="checkout", error_type="Timeout")
+        return LogAnalysisSchema(
+            investigation_objective="alert_sufficient",
+            requested_tools=[],
+            service_name="checkout",
+            error_type="Timeout",
+        )
 
-    async def analyze_severity(
-        self,
-        service_name,
-        error_type,
-        endpoint,
-        occurrence_count,
-        root_cause_hypothesis,
-    ):
-        return SeveritySchema(
-            severity_level="P1",
-            severity_reasoning="Synthetic impact",
+    invoker = Mock()
+    invoker.invoke = AsyncMock(
+        return_value=TriageSchema(
+            impact="minor",
             severity_confidence=0.9,
-        )
-
-    async def analyze_remediation(self, severity_level):
-        return RemediationSchema(
-            suggested_fix="Check connection pool saturation",
+            action="no_action",
             fix_confidence=0.8,
-            github_issue_body=f"{severity_level} incident draft",
         )
-
+    )
+    monkeypatch.setattr(severity_agent, "get_gemini_invoker", lambda: invoker)
     monkeypatch.setattr(LogAnalyzerAgent, "analyze_logs", analyze_logs)
-    monkeypatch.setattr(SeverityAgent, "analyze_severity", analyze_severity)
-    monkeypatch.setattr(RemediationAgent, "analyze_remediation", analyze_remediation)
     yield github
     get_incident_graph.cache_clear()
 
@@ -81,17 +73,24 @@ def analysis(monkeypatch):
 @pytest.fixture
 def processing():
     db = Mock(spec=AsyncSession)
+    db.scalar.side_effect = [datetime.now(UTC), None]
     service = IncidentProcessService(IncidentProcessRepository(db), db)
     raw = RawIncident(id=1, raw_payload="Synthetic checkout timeout", status="pending")
     return db, service, raw
 
 
-def mock_root_cause(monkeypatch, confidence, grounded=False):
+def mock_root_cause(monkeypatch, confidence):
     root_cause = AsyncMock(
         return_value={
+            "diagnosis_status": "diagnosed",
+            "cause_code": "pool_exhaustion",
+            "next_check": None,
+            "citations": [Citation(evidence_id="alert-1", excerpt="checkout timeout")],
+            "cited_evidence_ids": ["alert-1"],
+            "evidence_checks": ["excerpt_match"],
             "root_cause_hypothesis": "Connection pool saturated",
             "root_cause_confidence": confidence,
-            "rag_grounded": grounded,
+            "rag_grounded": False,
         }
     )
     monkeypatch.setattr(RootCauseAgent, "analyze_root_cause", root_cause)
@@ -99,12 +98,10 @@ def mock_root_cause(monkeypatch, confidence, grounded=False):
 
 
 @pytest.mark.parametrize(
-    ("severity", "confidence", "grounded", "expected_retrieval"),
+    ("severity", "confidence"),
     [
-        ("P1", 0.9, False, [False]),
-        ("P4", 0.4, False, [False]),
-        ("P4", 0.2, True, [False]),
-        ("P1", 0.2, False, [False, True]),
+        ("P1", 0.9),
+        ("P4", 0.2),
     ],
 )
 async def test_analysis_finishes_without_github(
@@ -113,32 +110,43 @@ async def test_analysis_finishes_without_github(
     processing,
     severity,
     confidence,
-    grounded,
-    expected_retrieval,
 ):
-    async def analyze_severity(self, root_cause_hypothesis):
-        return SeveritySchema(
-            severity_level=severity,
-            severity_reasoning="Synthetic impact",
-            severity_confidence=0.9,
-        )
-
-    monkeypatch.setattr(SeverityAgent, "analyze_severity", analyze_severity)
-    root_cause = mock_root_cause(monkeypatch, confidence, grounded)
+    root_cause = mock_root_cause(monkeypatch, confidence)
     db, service, raw = processing
 
+    raw.raw_payload = json.dumps(
+        {
+            "sanitized_log": raw.raw_payload,
+            "observed_impact": "Critical service unavailable to all users"
+            if severity == "P1"
+            else "Expected validation rejection",
+        }
+    )
     parsed, state = await service.process_incident(raw)
 
     analysis.assert_not_called()
-    assert [
-        call.kwargs["broad_retrieval"] for call in root_cause.await_args_list
-    ] == expected_retrieval
+    root_cause.assert_awaited_once_with(
+        service_name="checkout",
+        error_type="Timeout",
+        stack_trace=None,
+        endpoint=None,
+        occurrence_count=None,
+        recurrence_count=0,
+        evidence=CurrentEvidence({"alert-1": raw.raw_payload}),
+        objective="alert_sufficient",
+    )
     parsed.id = 1
     parsed.parsed_at = datetime.now(UTC)
     response = IncidentResponseMapper.to_response(parsed, state)
-    assert response.root_cause_retry_count == len(expected_retrieval) - 1
+    assert response.root_cause_retry_count == 0
     assert response.severity_level == severity
-    assert response.github_issue_body == f"{severity} incident draft"
+    assert response.recommendation and response.verification_step
+    if severity == "P1":
+        assert response.impact == "widespread_outage"
+        assert response.recommendation.startswith("Escalate")
+    else:
+        assert response.impact == "minor"
+    assert response.github_issue_body is response.github_issue_title is None
     assert response.github_issue_url is None
     assert response.github_issue_number is None
     added = [call.args[0] for call in db.add.call_args_list]
@@ -265,21 +273,25 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
     monkeypatch.setattr(settings, "gemini_input_tokens_per_minute", 20000)
     monkeypatch.setattr(settings, "gemini_requests_per_day", 10)
     low_confidence = {
+        "diagnosis_status": "diagnosed",
+        "cause_code": "dependency_timeout",
+        "citations": [{"evidence_id": "alert-1", "excerpt": "checkout timeout"}],
+        "unresolved_contradiction": False,
         "root_cause_hypothesis": "Synthetic cause",
         "root_cause_confidence": 0.2,
     }
     responses = [
-        {"service_name": "synthetic-checkout", "error_type": "Timeout"},
-        low_confidence,
-        low_confidence,
         {
-            "severity_level": "P1",
-            "severity_reasoning": "Synthetic outage",
-            "severity_confidence": 0.9,
+            "investigation_objective": "alert_sufficient",
+            "requested_tools": [],
+            "service_name": "synthetic-checkout",
+            "error_type": "Timeout",
         },
+        low_confidence,
         {
-            "suggested_fix": "Synthetic fix",
-            "github_issue_body": "Synthetic draft",
+            "impact": "widespread_outage",
+            "severity_confidence": 0.9,
+            "action": "check_dependency",
             "fix_confidence": 0.8,
         },
     ]
@@ -304,22 +316,33 @@ async def test_processing_shares_one_gemini_budget_across_all_stages(
     get_gemini_invoker.cache_clear()
     get_incident_graph.cache_clear()
     try:
-        _, state = await service.process_incident(raw)
+        parsed, state = await service.process_incident(raw)
     finally:
         get_gemini_invoker.cache_clear()
         get_incident_graph.cache_clear()
 
-    assert state["root_cause_retry_count"] == 1
+    assert state["root_cause_retry_count"] == 0
+    assert state["historical_postmortems"] == []
+    parsed.id = 1
+    parsed.parsed_at = datetime.now(UTC)
+    mapped = IncidentResponseMapper.to_response(parsed, state)
+    assert mapped.diagnosis_status == "diagnosed"
+    assert mapped.cited_evidence_ids == ["alert-1"]
+    assert mapped.evidence_checks == ["excerpt_match"]
+    assert mapped.citations[0].excerpt == "checkout timeout"
+    assert mapped.cause_code == "dependency_timeout"
+    assert mapped.next_check is None
+    assert mapped.impact == "unknown"
+    assert mapped.severity_level == "P3"
+    assert mapped.github_issue_title is mapped.github_issue_body is None
     logged = [json.loads(call.args[1]) for call in log.call_args_list]
     assert [entry["stage"] for entry in logged] == [
         "log_analyzer",
         "root_cause",
-        "root_cause",
         "severity",
-        "remediation",
     ]
-    assert [entry["attempt"] for entry in logged] == [1, 2, 3, 4, 5]
+    assert [entry["attempt"] for entry in logged] == [1, 2, 3]
     assert len({entry["run_id"] for entry in logged}) == 1
     assert all(entry["incident_id"] == raw.id for entry in logged)
     assert raw.raw_payload not in str(log.call_args_list)
-    assert "Synthetic draft" not in str(log.call_args_list)
+    assert mapped.recommendation not in str(log.call_args_list)

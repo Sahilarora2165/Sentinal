@@ -15,6 +15,7 @@ from mcp.client.stdio import get_default_environment, stdio_client
 from app.core.redaction import redact_text
 from app.investigation.contracts import (
     InvestigationScope,
+    ToolName,
     ToolResult,
     bind_tool_request,
 )
@@ -53,6 +54,7 @@ class InvestigationClient:
     def __init__(self, scope: InvestigationScope) -> None:
         self._scope = scope
         self._session: ClientSession | None = None
+        self.executed_tools: list[ToolName] = []
 
     async def call(self, payload: object) -> ToolResult:
         """Validate a planner request and return only validated structured evidence."""
@@ -61,6 +63,7 @@ class InvestigationClient:
         if session is not None:
             try:
                 async with asyncio.timeout(_TOOL_TIMEOUT_SECONDS):
+                    self.executed_tools.append(call.request.tool)
                     response = await session.call_tool(
                         call.request.tool,
                         arguments=call.request.model_dump(

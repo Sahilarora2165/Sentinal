@@ -21,9 +21,8 @@ if not settings.database_url.strip():
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
+# Only the CLI owns process-wide logging. Embedded migrations use the caller's handlers.
+if config.cmd_opts is not None and config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # add your model's MetaData object here

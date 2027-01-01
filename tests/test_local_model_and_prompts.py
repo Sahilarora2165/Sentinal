@@ -64,28 +64,41 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
 
 
 @pytest.mark.parametrize(
-    ("name", "expected"),
+    ("name", "version", "expected"),
     [
-        (Constants.LOG_ANALYZER_PROMPT, ["synthetic raw_payload"]),
+        (Constants.LOG_ANALYZER_PROMPT, "v2", ["synthetic raw_payload"]),
+        (
+            Constants.FOLLOW_UP_PROMPT,
+            "v1",
+            [
+                "synthetic objective",
+                "synthetic reason",
+                "synthetic statuses",
+                "synthetic unused",
+            ],
+        ),
         (
             Constants.ROOT_CAUSE_PROMPT,
+            "v3",
             [
                 "Recurrence count: 3",
-                "RELATED POSTMORTEMS",
+                "HISTORICAL POSTMORTEMS (ANALOGIES)",
                 "synthetic retrieved_context",
+                "synthetic current_evidence",
             ],
         ),
         (
             Constants.SEVERITY_PROMPT,
-            ["synthetic root_cause_hypothesis", "Classify the severity."],
-        ),
-        (
-            Constants.REMEDIATION_PROMPT,
-            ["synthetic severity_reasoning", "Provide a suggested fix"],
+            "v2",
+            [
+                "synthetic observed_impact",
+                "synthetic service_criticality",
+                "synthetic cause_code",
+            ],
         ),
     ],
 )
-def test_local_prompt_renders_without_langsmith(monkeypatch, name, expected):
+def test_local_prompt_renders_without_langsmith(monkeypatch, name, version, expected):
     pull = Mock(side_effect=AssertionError("LangSmith pull must remain offline"))
     monkeypatch.setattr(Client, "pull_prompt", pull)
     prompt = PromptRegistry().get_prompt(name)
@@ -94,7 +107,7 @@ def test_local_prompt_renders_without_langsmith(monkeypatch, name, expected):
 
     messages = prompt.format_messages(**inputs)
 
-    assert name.endswith("-v1")
+    assert name.endswith(f"-{version}")
     assert [message.type for message in messages] == ["system", "human"]
     assert messages[0].text.startswith("You are")
     assert all(value in messages[1].text for value in expected)
@@ -128,7 +141,7 @@ def test_prompt_publishing_requires_explicit_flag(monkeypatch, capsys):
 @pytest.mark.parametrize(
     "content",
     [
-        '{"service_name": "synthetic-checkout"}',
+        '{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name": "synthetic-checkout"}',
         '{"occurrence_count": 0}',
         "invalid JSON",
     ],
@@ -223,7 +236,9 @@ def test_live_smoke_makes_at_most_one_http_attempt(monkeypatch, sdk_budget, stat
                         "content": {
                             "role": "model",
                             "parts": [
-                                {"text": '{"service_name": "synthetic-checkout"}'}
+                                {
+                                    "text": '{"investigation_objective": "alert_sufficient", "requested_tools": [], "service_name": "synthetic-checkout"}'
+                                }
                             ],
                         },
                         "finishReason": "STOP",
