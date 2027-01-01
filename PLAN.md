@@ -229,7 +229,7 @@ The previous task is the prerequisite unless the user explicitly changes the ord
 
 ### 24 — Classify impact and draft a safe next step
 
-- [ ] **Task 24.** Combine the severity and remediation generation into one structured Gemini call while retaining separate persisted findings. Base P1–P4 on observed impact and service criticality. Preserve unknown impact explicitly. Produce a bounded recommendation, verification step and issue title/body fields rendered through a local template.
+- [x] **Task 24.** Combine the severity and remediation generation into one structured Gemini call while retaining separate persisted findings. Base P1–P4 on observed impact and service criticality. Preserve unknown impact explicitly. Produce a bounded recommendation, verification step and issue title/body fields rendered through a local template.
 - **Decision.** A combined call removes one repeated context transmission. A deterministic policy enforces escalation for explicit widespread critical failure and blocks unsupported destructive instructions. A model estimate alone cannot establish business impact. See [structured responses][schema] and [approval controls][injection].
 - **Acceptance.** Exercise core outage, partial degradation, isolated fault, benign validation and missing impact. A severe outage with unknown cause can still be escalated. Weak evidence triggers investigation guidance. Benign no-action results create no draft. No generated command runs and no model-selected repository is accepted.
 

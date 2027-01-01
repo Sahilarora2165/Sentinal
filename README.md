@@ -27,7 +27,7 @@ The demo uses shared role keys with role-level access. Broader exposure requires
 
 ### Database upgrade
 
-Before switching extraction or diagnosis prompt versions, pause new submissions and let the current worker finish jobs with saved stages. Task 22 changed the extraction signature and Task 23 changes the diagnosis signature. The query below conservatively includes every job with a saved stage. Check for active work and saved stages before switching versions.
+Before upgrading or rolling back prompt versions, pause new submissions and let the current worker finish jobs with saved stages. Tasks 22–24 change the extraction, diagnosis and severity signatures. The query below conservatively includes every job with a saved stage. Check for active work and saved stages before switching versions.
 
 ```sql
 SELECT id, status, available_at
@@ -80,7 +80,7 @@ To run reads in the graph, supply a validated `InvestigationInput` from `mcp_ser
 
 ## Model and prompts
 
-Both analysis roles use `GEMINI_MODEL`, which defaults to `gemini-3.1-flash-lite`. Use `GEMINI_MODEL` for overrides previously set with `GEMINI_REASONING_MODEL`. Set `GOOGLE_API_KEY` and positive values for `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, and `GEMINI_REQUESTS_PER_DAY` below the verified project's limits. The four versioned prompts are stored in [the prompt library](app/prompt_library/prompts.py) and rendered locally.
+Both analysis roles use `GEMINI_MODEL`, which defaults to `gemini-3.1-flash-lite`. Use `GEMINI_MODEL` for overrides previously set with `GEMINI_REASONING_MODEL`. Set `GOOGLE_API_KEY` and positive values for `GEMINI_REQUESTS_PER_MINUTE`, `GEMINI_INPUT_TOKENS_PER_MINUTE`, and `GEMINI_REQUESTS_PER_DAY` below the verified project's limits. The three versioned prompts are stored in [the prompt library](app/prompt_library/prompts.py) and rendered locally.
 
 Run `uv run --frozen python -m script.push_prompt` to list the prompt versions. Pass `--publish` to publish them with a configured LangSmith key. To opt in to an incident-level timing trace, export `LANGSMITH_TRACING=true` and configure LangSmith credentials in the process environment.
 
@@ -100,9 +100,17 @@ Root-cause analysis uses local BGE embeddings and retrieves up to two exact cosi
 
 The v3 diagnosis prompt receives the redacted alert under `alert-<incident_id>` and any read results validated against the incident scope. The current evidence block is limited to 960 UTF-8 bytes within the existing request budget. Oversized blocks shorten text first, then omit trailing observations if necessary. Only the displayed evidence can be cited. Historical matches and extracted fields cannot serve as current citations.
 
-A `diagnosed` finding has one cause code, a hypothesis and at least one current citation. Each citation must reproduce a nonblank excerpt of at most 240 characters or the exact named numeric value in its metric window. Unknown IDs, mismatches, conflicting measurements for the same window or a model-reported contradiction result in `insufficient_evidence`. Severity still runs. The graph skips remediation and returns a next check with no cause code, fix or issue draft.
+A `diagnosed` finding has one cause code, a hypothesis and at least one current citation. Each citation must reproduce a nonblank excerpt of at most 240 characters or the exact named numeric value in its metric window. Unknown IDs, mismatches, conflicting measurements for the same window or a model-reported contradiction result in `insufficient_evidence`. Triage still runs and returns a next check with no cause code, fix or issue draft.
 
 The root-cause finding and response mapper expose `diagnosis_status`, `cause_code`, `citations`, `cited_evidence_ids`, `evidence_checks` and `next_check`. The planner's `evidence_ids` still lists all returned tool observations. Citation checks establish that the observation exists and matches. Whether it justifies the conclusion requires [independent review](docs/EVALUATION.md). No database migration is needed for these JSON findings.
+
+### Impact and next steps
+
+The third Gemini request classifies observed impact and selects a read-only check. The application saves separate severity and remediation findings. No migration is required. For reliable escalation, include explicit facts in the JSON string sent as `raw_payload`, for example `{"observed_impact":"widespread_outage","service_criticality":"critical"}`.
+
+- Supply `observed_impact` as a description or one of `widespread_outage`, `significant`, `limited`, `minor` or `unknown`. Set `service_criticality` to `critical` or `standard` when known. Text logs can include an `Impact:` line. Free-text outage detection is conservative and can miss unfamiliar wording.
+- Widespread loss of a critical service triggers P1 and immediate escalation guidance even with an unknown cause. Other widespread outages and significant disruptions are P2, limited degradation is P3 and minor impact is P4. Missing impact stays `unknown` with provisional P3 and zero severity confidence. Repetition alone cannot establish impact.
+- Local templates supply the recommendation, verification step and optional issue title and body. Missing impact, abstention, a no-action choice or cause or action confidence below 0.5 suppresses the draft. This threshold is an uncalibrated safety rule. The graph never runs commands or publishes issues.
 
 ## Provenance
 

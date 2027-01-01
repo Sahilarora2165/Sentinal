@@ -1,4 +1,4 @@
-"""Opt-in Gemini adapter for Sentinel's four-stage analysis graph."""
+"""Opt-in Gemini adapter for Sentinel's three-request analysis graph."""
 
 import asyncio
 import json
@@ -37,9 +37,8 @@ from app.llm.quota import GeminiQuota, QuotaLimits
 from app.models.postmortem import Postmortem
 from app.schemas import (
     LogAnalysisSchema,
-    RemediationSchema,
     RootCauseSchema,
-    SeveritySchema,
+    TriageSchema,
 )
 from app.utils.response_log import GeminiEvent
 from evaluation.capture import (
@@ -308,7 +307,7 @@ async def analyze(
         ),
         hypothesis=None if abstained else state["root_cause_hypothesis"],
         abstention_reason=state["root_cause_hypothesis"] if abstained else None,
-        recommendation=state["next_check"] if abstained else state["suggested_fix"],
+        recommendation=state["recommendation"],
     )
 
 
@@ -361,8 +360,7 @@ async def run_live(
                         for schema in (
                             LogAnalysisSchema,
                             RootCauseSchema,
-                            SeveritySchema,
-                            RemediationSchema,
+                            TriageSchema,
                             Prediction,
                         )
                     ]

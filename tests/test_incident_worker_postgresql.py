@@ -61,19 +61,20 @@ async def queue(postgresql_database):
         await async_engine.dispose()
 
 
-def enqueue(engine, *, eligible=True):
+def enqueue(engine, *, eligible=True, payload="Synthetic timeout"):
     with engine.begin() as connection:
         return connection.scalar(
             text("""
             INSERT INTO raw_incidents
                 (source, raw_payload, delivery_key, payload_digest, status, available_at)
-            VALUES ('webhook', 'Synthetic timeout', gen_random_uuid()::text,
+            VALUES ('webhook', :payload, gen_random_uuid()::text,
                     repeat('a', 64), 'queued', :available_at)
             RETURNING id
         """),
             {
+                "payload": payload,
                 "available_at": datetime.now(UTC)
-                + timedelta(hours=1 if not eligible else 0)
+                + timedelta(hours=1 if not eligible else 0),
             },
         )
 
@@ -118,7 +119,7 @@ def gemini(monkeypatch, tmp_path):
 
 
 def model_responses(
-    *, extraction=None, severity="P2", incident_id=1, excerpt="Synthetic timeout"
+    *, extraction=None, impact="significant", incident_id=1, excerpt="Synthetic timeout"
 ):
     outputs = [
         json.dumps(
@@ -139,12 +140,12 @@ def model_responses(
         ),
         json.dumps(
             {
-                "severity_level": severity,
-                "severity_reasoning": "Synthetic impact",
+                "impact": impact,
+                "action": "check_dependency",
+                "fix_confidence": 0.9,
                 "severity_confidence": 0.9,
             }
         ),
-        '{"suggested_fix":"Inspect connection pool","fix_confidence":0.9,"github_issue_body":"Synthetic draft"}',
     ]
     return [
         GenerateContentResponse.model_validate(
@@ -156,8 +157,12 @@ def model_responses(
 
 async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
     engine, repository, clock = queue
-    first = enqueue(engine)
-    later = enqueue(engine)
+    first = enqueue(
+        engine, payload="Synthetic timeout\nImpact: Minor delay without failed requests"
+    )
+    later = enqueue(
+        engine, payload="Synthetic timeout\nImpact: Core service down for all users"
+    )
     send, build = gemini
     common = {
         "service_name": "checkout",
@@ -167,22 +172,22 @@ async def test_later_recurring_delivery_gets_fresh_severity(queue, gemini):
     send.side_effect = [
         *model_responses(
             extraction=common | {"endpoint": "/orders/123", "occurrence_count": 1},
-            severity="P4",
+            impact="minor",
         ),
         *model_responses(
             extraction=common | {"endpoint": "/orders/456", "occurrence_count": 100},
-            severity="P1",
+            impact="unknown",
             incident_id=later,
         ),
     ]
     worker = IncidentWorker(repository, invoker=build(clock))
     assert await worker.run_once()
     assert await worker.run_once()
-    assert send.await_count == 8
+    assert send.await_count == 6
     assert "Recurrence count: 0\n" in send.await_args_list[1].kwargs["contents"]
-    assert "Recurrence count: 1\n" in send.await_args_list[5].kwargs["contents"]
+    assert "Recurrence count: 1\n" in send.await_args_list[4].kwargs["contents"]
     assert "Occurrence count: 1\n" in send.await_args_list[2].kwargs["contents"]
-    assert "Occurrence count: 100\n" in send.await_args_list[6].kwargs["contents"]
+    assert "Occurrence count: 100\n" in send.await_args_list[5].kwargs["contents"]
 
     with engine.connect() as connection:
         rows = connection.execute(
@@ -231,7 +236,10 @@ async def test_finding_preserves_evidence_checks_after_finalization(
     queue, gemini, forged
 ):
     engine, repository, clock = queue
-    incident_id = enqueue(engine)
+    incident_id = enqueue(
+        engine,
+        payload="Synthetic timeout\nImpact: Checkout blocked for a significant cohort",
+    )
     send, build = gemini
     send.side_effect = model_responses(
         incident_id=incident_id, excerpt="invented" if forged else "Synthetic timeout"
@@ -248,19 +256,27 @@ async def test_finding_preserves_evidence_checks_after_finalization(
             ).all()
         )
     finding = saved["root_cause"]
+    assert send.await_count == 3
+    assert saved["severity"]["impact"] == "significant"
+    assert saved["severity"]["severity_level"] == "P2"
+    remediation = saved["remediation"]
+    assert remediation["recommendation"] and remediation["verification_step"]
     if forged:
-        assert send.await_count == 3
         assert finding["diagnosis_status"] == "insufficient_evidence"
         assert finding["evidence_checks"] == ["excerpt_mismatch"]
         assert finding["cause_code"] is None and finding["next_check"]
         assert finding["citations"] == [] and "invented" not in str(saved)
-        assert saved["remediation"] == {
-            "suggested_fix": None,
-            "github_issue_body": None,
-        }
-        assert saved["severity"]["severity_level"] == "P2"
+        assert remediation["recommendation"] == finding["next_check"]
+        assert (
+            remediation["suggested_fix"]
+            is remediation["github_issue_title"]
+            is remediation["github_issue_body"]
+            is None
+        )
     else:
-        assert send.await_count == 4
+        assert remediation["github_issue_title"].startswith("[P2]")
+        assert remediation["verification_step"] in remediation["github_issue_body"]
+        assert remediation["suggested_fix"] == remediation["recommendation"]
         assert finding["diagnosis_status"] == "diagnosed"
         assert finding["evidence_checks"] == ["excerpt_match"]
         assert finding["cited_evidence_ids"] == [f"alert-{incident_id}"]
@@ -429,7 +445,7 @@ async def test_quota_pauses_preserve_completed_stages(queue, gemini):
     send.side_effect = model_responses()
     worker = IncidentWorker(repository, invoker=build(clock, rpm=1))
 
-    for attempts in range(1, 4):
+    for attempts in range(1, 3):
         assert await worker.run_once()
         job = read_job(engine, incident_id)
         assert job.status == "queued" and job.failure_code is None
@@ -452,8 +468,8 @@ async def test_quota_pauses_preserve_completed_stages(queue, gemini):
         job.deferral_count,
         job.request_budget_used,
         job.attempt_count,
-    ) == ("completed", 3, 4, 1)
-    assert send.await_count == 4
+    ) == ("completed", 2, 3, 1)
+    assert send.await_count == 3
     assert job.stage_checkpoints == []
     assert len(results(engine)[0]) == 1
 
@@ -488,7 +504,7 @@ async def test_quota_resume_preserves_recurrence_seen_at_diagnosis(queue, gemini
     clock.advance(61)
     assert await worker.run_once()
     assert read_job(engine, incident_id).status == "completed"
-    assert send.await_count == 4
+    assert send.await_count == 3
     with engine.connect() as db:
         assert (
             db.scalar(
@@ -592,9 +608,9 @@ async def test_failed_save_is_atomic_and_reviewer_retry_reuses_progress(
     assert (job.status, job.failure_code, job.request_budget_used) == (
         "failed",
         "save_failed",
-        4,
+        3,
     )
-    assert len(job.stage_checkpoints) == 4
+    assert len(job.stage_checkpoints) == 3
     assert results(engine) == ([], [])
 
     with engine.begin() as connection:
@@ -618,11 +634,11 @@ async def test_failed_save_is_atomic_and_reviewer_retry_reuses_progress(
     assert (job.status, job.attempt_count, job.request_budget_used) == (
         "completed",
         2,
-        4,
+        3,
     )
     assert len(results(engine)[0]) == 1
     assert sorted(results(engine)[1]) == ["remediation", "root_cause", "severity"]
-    assert send.await_count == 4
+    assert send.await_count == 3
 
 
 async def test_active_analysis_deadline_releases_the_job(queue, gemini, monkeypatch):

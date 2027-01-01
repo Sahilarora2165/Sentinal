@@ -19,7 +19,4 @@ class Constants:
     ROOT_CAUSE_PROMPT: str = "sentinel-rootcause-analyzer-v3"
 
     SEVERITY_AGENT: str = "severity"
-    SEVERITY_PROMPT: str = "sentinel-severity-analyzer-v1"
-
-    REMEDIATION_AGENT: str = "remediation"
-    REMEDIATION_PROMPT: str = "sentinel-remediation-analyzer-v1"
+    SEVERITY_PROMPT: str = "sentinel-severity-analyzer-v2"

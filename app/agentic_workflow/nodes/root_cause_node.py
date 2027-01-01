@@ -56,11 +56,6 @@ class RootCauseNode(BaseNode):
                 recurrence_count=recurrence_count,
             )
 
-            if result["diagnosis_status"] == "insufficient_evidence":
-                # The graph exits after severity. Clear any previous recommendations.
-                result.update(
-                    suggested_fix=None, fix_confidence=None, github_issue_body=None
-                )
             return {
                 **result,
                 "recurrence_count": recurrence_count,

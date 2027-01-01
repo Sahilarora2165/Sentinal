@@ -4,7 +4,6 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, StateGraph  # type: ignore
 
 from app.agentic_workflow.agents.log_analyzer_agent import LogAnalyzerAgent
-from app.agentic_workflow.agents.remediation_agent import RemediationAgent
 from app.agentic_workflow.agents.severity_agent import SeverityAgent
 from app.agentic_workflow.nodes.agent_node import AgentNode
 from app.agentic_workflow.nodes.investigation_node import investigate
@@ -18,7 +17,6 @@ class IncidentGraphBuilder:
         self.log_analyzer_node = AgentNode(LogAnalyzerAgent(), "analyze_logs")
         self.root_cause_node = RootCauseNode()
         self.severity_node = AgentNode(SeverityAgent(), "analyze_severity")
-        self.remediation_node = AgentNode(RemediationAgent(), "analyze_remediation")
         self._register_nodes()
         self._register_edges()
 
@@ -40,7 +38,6 @@ class IncidentGraphBuilder:
         self._graph.add_node("investigate", investigate)
         self._graph.add_node("root_cause", self.root_cause_node)  # type: ignore
         self._graph.add_node("severity", self.severity_node)  # type: ignore
-        self._graph.add_node("remediation", self.remediation_node)  # type: ignore
 
     def _register_edges(self) -> None:
         self._graph.set_entry_point("log_analyzer")
@@ -51,12 +48,7 @@ class IncidentGraphBuilder:
         )
         self._graph.add_edge("investigate", "root_cause")
         self._graph.add_edge("root_cause", "severity")
-        self._graph.add_conditional_edges(
-            "severity",
-            lambda state: state["diagnosis_status"],
-            {"diagnosed": "remediation", "insufficient_evidence": END},
-        )
-        self._graph.add_edge("remediation", END)
+        self._graph.add_edge("severity", END)
 
     def build(self):
         return self._graph.compile()  # type: ignore

@@ -373,13 +373,9 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
             "root_cause_confidence": 0.9,
         },
         {
-            "severity_level": "P1",
-            "severity_reasoning": "Synthetic outage",
+            "impact": "widespread_outage",
             "severity_confidence": 0.9,
-        },
-        {
-            "suggested_fix": "Synthetic fix",
-            "github_issue_body": "Synthetic draft",
+            "action": "check_dependency",
             "fix_confidence": 0.8,
         },
     ]
@@ -426,7 +422,7 @@ async def test_canaries_stay_out_of_storage_and_gemini_requests(
         assert "Synthetic cause" not in str(result)
     else:
         assert mapped.diagnosis_status == "diagnosed"
-        assert send.await_count == 4
+        assert send.await_count == 3
     prompts = [call.kwargs["contents"] for call in send.await_args_list]
     assert "Synthetic checkout timeout" in prompts[0]
     assert "Past evidence:" in prompts[1]

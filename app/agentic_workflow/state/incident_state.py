@@ -1,7 +1,13 @@
 from typing import Literal, Optional, TypedDict
 
 from app.investigation.contracts import ToolName, ToolResult
-from app.schemas import Citation, DiagnosisStatus, InvestigationObjective
+from app.schemas import (
+    Citation,
+    Criticality,
+    DiagnosisStatus,
+    Impact,
+    InvestigationObjective,
+)
 from app.service.retrieval_service import HistoricalPostmortem
 from evaluation.case_contract import CauseCode
 
@@ -35,9 +41,14 @@ class IncidentState(TypedDict):
     rag_grounded: Optional[bool]
     root_cause_retry_count: Optional[int]  # None until the first attempt completes
     recurrence_count: Optional[int]
+    impact: Impact
+    service_criticality: Criticality
     severity_level: Optional[Literal["P1", "P2", "P3", "P4"]]
     severity_reasoning: Optional[str]
     severity_confidence: Optional[float]
+    recommendation: str
+    verification_step: str
+    github_issue_title: str | None
     suggested_fix: Optional[str]
     fix_confidence: Optional[float]
     github_issue_body: Optional[str]

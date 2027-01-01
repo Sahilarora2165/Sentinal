@@ -1,13 +1,13 @@
-from typing import Optional
-
 from app.core.constant import Constants
 from app.core.enums import ModelType
 from app.core.exception import LLMInitializationError
 from app.core.prompt_registry import PromptRegistry
 from app.core.settings import settings
+from app.investigation.triage import ImpactEvidence, decide_triage
 from app.llm.invocation import get_gemini_invoker
 from app.llm.llm_factory import LLMFactory
-from app.schemas import SeveritySchema
+from app.schemas import DiagnosisStatus, TriageFinding, TriageSchema
+from evaluation.case_contract import CauseCode
 
 
 class SeverityAgent:
@@ -24,23 +24,37 @@ class SeverityAgent:
 
     async def analyze_severity(
         self,
-        service_name: Optional[str],
-        error_type: Optional[str],
-        endpoint: Optional[str],
-        occurrence_count: Optional[int],
-        root_cause_hypothesis: str,
-    ) -> SeveritySchema:
-        return await get_gemini_invoker().invoke(
+        raw_incident_id: int,
+        raw_payload: str,
+        occurrence_count: int | None,
+        diagnosis_status: DiagnosisStatus,
+        cause_code: CauseCode | None,
+        root_cause_confidence: float,
+        next_check: str | None,
+    ) -> TriageFinding:
+        evidence = ImpactEvidence.from_alert(raw_payload)
+        proposal = await get_gemini_invoker().invoke(
             self.llm,
             Constants.SEVERITY_AGENT,
             Constants.SEVERITY_PROMPT,
-            SeveritySchema,
+            TriageSchema,
             self.prompt.get_prompt(Constants.SEVERITY_PROMPT),
             {
-                "service_name": service_name or "unknown",
-                "error_type": error_type or "unknown",
-                "endpoint": endpoint or "unknown",
+                "observed_impact": evidence.observation
+                or evidence.explicit_impact
+                or "unknown",
+                "service_criticality": evidence.criticality,
                 "occurrence_count": occurrence_count or "unknown",
-                "root_cause_hypothesis": root_cause_hypothesis,
+                "diagnosis_status": diagnosis_status,
+                "cause_code": cause_code or "unknown",
             },
+        )
+        return decide_triage(
+            proposal,
+            evidence,
+            incident_id=raw_incident_id,
+            diagnosis_status=diagnosis_status,
+            cause_code=cause_code,
+            root_cause_confidence=root_cause_confidence,
+            next_check=next_check,
         )

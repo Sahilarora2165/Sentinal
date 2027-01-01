@@ -44,8 +44,7 @@ def graph(monkeypatch):
                 "root_cause_confidence": 0.9,
             }
         ),
-        '{"severity_level":"P2","severity_reasoning":"Example impact","severity_confidence":0.9}',
-        '{"suggested_fix":"Check local evidence","fix_confidence":0.9,"github_issue_body":"Draft only"}',
+        '{"impact":"significant","severity_confidence":0.9,"action":"check_dependency","fix_confidence":0.9}',
     ]
     responses = [
         GenerateContentResponse.model_validate(
@@ -93,7 +92,7 @@ async def test_live_adapter_replays_confirmed_stage_after_quota_pause(
     send, github = graph
     dataset = load_development(ROOT, limit=1)
     manifest = build_manifest(
-        ROOT, dataset, run_id="resume-live", model="gemini-fake", budget=4
+        ROOT, dataset, run_id="resume-live", model="gemini-fake", budget=3
     )
     quota = GeminiQuota(tmp_path / "quota.sqlite3", QuotaLimits(30, 60_000, 100))
     reserve = quota.reserve
@@ -129,7 +128,7 @@ async def test_live_adapter_replays_confirmed_stage_after_quota_pause(
     resume_clock.now.return_value = first.retry_at + timedelta(seconds=1)
     monkeypatch.setattr(runner, "datetime", resume_clock)
     assert (await run_cases(dataset, manifest, infer, output)).complete == 1
-    assert send.await_count == 4
+    assert send.await_count == 3
     assert dataset.alerts[0].sanitized_log in send.await_args_list[0].kwargs["contents"]
     run = RunRecord.model_validate_json(
         (directory / "cases" / f"{manifest.case_ids[0]}.json").read_bytes()
@@ -143,7 +142,6 @@ async def test_live_adapter_replays_confirmed_stage_after_quota_pause(
         "log_analyzer",
         "root_cause",
         "severity",
-        "remediation",
     ]
     assert not (directory / "in-progress.json").exists()
     assert set(get_incident_graph().get_graph().nodes) == {
@@ -152,7 +150,6 @@ async def test_live_adapter_replays_confirmed_stage_after_quota_pause(
         "log_analyzer",
         "root_cause",
         "severity",
-        "remediation",
         "__end__",
     }
     github.assert_not_awaited()
@@ -162,7 +159,7 @@ async def test_live_budget_stops_before_next_case(tmp_path, graph):
     send, github = graph
     dataset = load_development(ROOT, limit=2)
     manifest = build_manifest(
-        ROOT, dataset, run_id="budgeted", model="gemini-fake", budget=4
+        ROOT, dataset, run_id="budgeted", model="gemini-fake", budget=3
     )
     quota = GeminiQuota(tmp_path / "quota.sqlite3", QuotaLimits(30, 60_000, 100))
     seen = []
@@ -174,7 +171,7 @@ async def test_live_budget_stops_before_next_case(tmp_path, graph):
     result = await run_cases(dataset, manifest, infer, tmp_path / "runs")
     assert result.budget_exhausted and result.complete == 1 and result.total == 2
     assert seen == [manifest.case_ids[0]]
-    assert send.await_count == 4
+    assert send.await_count == 3
     github.assert_not_awaited()
 
 
@@ -190,7 +187,7 @@ async def test_live_adapter_preserves_abstention_and_next_check(tmp_path, graph)
     send.side_effect = responses
     dataset = load_development(ROOT, limit=1)
     manifest = build_manifest(
-        ROOT, dataset, run_id="abstain", model="gemini-fake", budget=4
+        ROOT, dataset, run_id="abstain", model="gemini-fake", budget=3
     )
     quota = GeminiQuota(tmp_path / "quota.sqlite3", QuotaLimits(30, 60_000, 100))
 

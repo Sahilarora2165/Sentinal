@@ -79,13 +79,12 @@ def test_both_roles_use_one_configured_gemini_client(monkeypatch, tmp_path, mode
         ),
         (
             Constants.SEVERITY_PROMPT,
-            "v1",
-            ["synthetic root_cause_hypothesis", "Classify the severity."],
-        ),
-        (
-            Constants.REMEDIATION_PROMPT,
-            "v1",
-            ["synthetic severity_reasoning", "Provide a suggested fix"],
+            "v2",
+            [
+                "synthetic observed_impact",
+                "synthetic service_criticality",
+                "synthetic cause_code",
+            ],
         ),
     ],
 )

@@ -113,22 +113,58 @@ class RootCauseFindingResponse(DiagnosisFinding):
     raw_incident_id: int
 
 
-class SeverityFindingResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-    id: int
-    raw_incident_id: int
+Impact = Literal["widespread_outage", "significant", "limited", "minor", "unknown"]
+Criticality = Literal["critical", "standard", "unknown"]
+TriageAction = Literal[
+    "trace_request",
+    "check_capacity",
+    "check_dependency",
+    "compare_release",
+    "no_action",
+]
+
+
+class TriageSchema(BaseModel):
+    """Untrusted classification and action choices from the combined call."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    impact: Impact
+    severity_confidence: float = Field(ge=0, le=1)
+    action: TriageAction
+    fix_confidence: float = Field(ge=0, le=1)
+
+
+class SeverityFinding(BaseModel):
+    impact: Impact
+    service_criticality: Criticality
     severity_level: Literal["P1", "P2", "P3", "P4"]
     severity_reasoning: str
     severity_confidence: float
 
 
-class RemediationFindingResponse(BaseModel):
+class RemediationFinding(BaseModel):
+    recommendation: str = Field(max_length=320)
+    verification_step: str = Field(max_length=200)
+    suggested_fix: str | None
+    fix_confidence: float | None
+    github_issue_title: str | None = Field(max_length=120)
+    github_issue_body: str | None = Field(max_length=900)
+
+
+class TriageFinding(SeverityFinding, RemediationFinding):
+    pass
+
+
+class SeverityFindingResponse(SeverityFinding):
     model_config = ConfigDict(from_attributes=True)
     id: int
     raw_incident_id: int
-    suggested_fix: str | None
-    fix_confidence: float | None
-    github_issue_body: str | None
+
+
+class RemediationFindingResponse(RemediationFinding):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    raw_incident_id: int
 
 
 class GithubActionFindingResponse(BaseModel):
@@ -187,32 +223,7 @@ class RootCauseSchema(BaseModel):
     unresolved_contradiction: StrictBool
 
 
-class SeveritySchema(BaseModel):
-    severity_level: Literal["P1", "P2", "P3", "P4"] = Field(
-        description="Incident priority — P1 = most critical, P4 = least critical"
-    )
-    severity_reasoning: str = Field(
-        description="Brief justification for this severity level"
-    )
-    severity_confidence: float = Field(
-        ge=0.0, le=1.0, description="Confidence in this severity assessment"
-    )
-
-
-class RemediationSchema(BaseModel):
-    suggested_fix: str = Field(
-        description="Concrete, specific suggested fix or next investigation step. "
-        "If evidence is insufficient for a specific fix, recommend a concrete next investigation step instead."
-    )
-    fix_confidence: float = Field(
-        ge=0.0, le=1.0, description="Confidence in this fix suggestion"
-    )
-    github_issue_body: str = Field(
-        description="A well-formatted GitHub issue body summarizing the incident, root cause, severity, and suggested fix"
-    )
-
-
-class ProcessedIncidentResponse(DiagnosisFinding):
+class ProcessedIncidentResponse(DiagnosisFinding, TriageFinding):
     model_config = ConfigDict(from_attributes=True)
     id: int
     raw_incident_id: int
@@ -228,16 +239,6 @@ class ProcessedIncidentResponse(DiagnosisFinding):
 
     rag_grounded: bool
     root_cause_retry_count: Optional[int]
-
-    # From SeverityAgent — always generated once this agent runs
-    severity_level: Literal["P1", "P2", "P3", "P4"]
-    severity_reasoning: str
-    severity_confidence: float
-
-    # Abstentions skip remediation.
-    suggested_fix: str | None
-    fix_confidence: float | None
-    github_issue_body: str | None
 
     # Reserved for published issues. Analysis leaves these fields empty.
     github_issue_url: Optional[str]

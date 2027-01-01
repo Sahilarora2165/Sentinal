@@ -180,10 +180,20 @@ def _build_findings(incident_id: int, final_state: Dict[str, Any]):
         ),
         (
             "severity",
-            ["severity_level", "severity_reasoning"],
+            ["impact", "service_criticality", "severity_level", "severity_reasoning"],
             "severity_confidence",
         ),
-        ("remediation", ["suggested_fix", "github_issue_body"], "fix_confidence"),
+        (
+            "remediation",
+            [
+                "recommendation",
+                "verification_step",
+                "suggested_fix",
+                "github_issue_title",
+                "github_issue_body",
+            ],
+            "fix_confidence",
+        ),
     ]
     final_state = {
         **final_state,
